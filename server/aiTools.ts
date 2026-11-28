@@ -1,0 +1,817 @@
+import { CanvasObjectData } from "../types";
+import { createLogger } from "../utils/logger";
+
+export const Type = {
+  TYPE_UNSPECIFIED: "TYPE_UNSPECIFIED",
+  STRING: "STRING",
+  NUMBER: "NUMBER",
+  INTEGER: "INTEGER",
+  BOOLEAN: "BOOLEAN",
+  ARRAY: "ARRAY",
+  OBJECT: "OBJECT"
+} as const;
+
+export interface FunctionDeclaration {
+  name: string;
+  description: string;
+  parameters?: Record<string, any>;
+}
+
+const logger = createLogger('ai-tools');
+
+export interface ViewportBounds {
+  width: number;
+  height: number;
+}
+
+export interface ModelCapability {
+  supportsComplexSchema: boolean;
+  maxToolCallsPerRequest: number;
+  supportsLessonEngine: boolean;
+  recommendedTemperature: number;
+}
+
+export const MODEL_CAPABILITIES: Record<string, ModelCapability> = {
+  'gemini-3.8-flash': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 60,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-3.7-flash': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 45,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-3.7-flash-preview': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 45,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-3.5-flash-lite': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 35,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-3.5-flash': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 35,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-3.1-flash-lite': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 30,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'gemini-2.0-flash-exp': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 30,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.7
+  },
+  'trido-model:latest': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 35,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.2
+  },
+  'trido-gemma:2b': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 20,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.15
+  },
+  'ornith-1.5:9b': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 35,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.2
+  },
+  'qwen3.5-aggressive:9b': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 35,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.2
+  },
+  'gemma-4-31b-it': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 25,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.3
+  },
+  'ollama-local': {
+    supportsComplexSchema: true,
+    maxToolCallsPerRequest: 20,
+    supportsLessonEngine: true,
+    recommendedTemperature: 0.2
+  }
+};
+
+export const getCapability = (modelName: string): ModelCapability => {
+  if (MODEL_CAPABILITIES[modelName]) {
+    return MODEL_CAPABILITIES[modelName];
+  }
+  if (modelName.startsWith('gemini-')) {
+    return MODEL_CAPABILITIES['gemini-3.8-flash'] || MODEL_CAPABILITIES['gemini-3.7-flash'];
+  }
+  return MODEL_CAPABILITIES['gemma-4-31b-it'];
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOOL DEFINITIONS
+// Gemma 4 function calling — keep descriptions precise and concise.
+// Required params must always be present; optional ones must be safe to omit.
+// ─────────────────────────────────────────────────────────────────────────────
+export const tools: FunctionDeclaration[] = [
+  {
+    name: "render_mermaid",
+    description: "Render a concept mind map, explicitly requested flowchart, timeline or sequence chart using Mermaid. Mind maps use mindmap syntax with root((Central Topic)). Do NOT use this for anatomical pictures, labelled scientific illustrations or formulas; use render_science_diagram or render_math_note instead.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Diagram or mindmap title" },
+        code: { type: Type.STRING, description: "Mermaid syntax code, e.g. mindmap or flowchart TD or sequenceDiagram" },
+        gridPosition: {
+          type: Type.STRING,
+          enum: ["TOP_LEFT", "TOP_CENTER", "TOP_RIGHT", "CENTER_LEFT", "CENTER", "CENTER_RIGHT", "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"]
+        }
+      },
+      required: ["code"]
+    }
+  },
+  {
+    name: "connect_nodes",
+    description: "Draw a line or arrow between elements, coordinates, or in a specific direction.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        fromNodeText: {
+          type: Type.STRING,
+          description: "Source element label or text (optional)"
+        },
+        toNodeText: {
+          type: Type.STRING,
+          description: "Destination element label or text (optional)"
+        },
+        fromX: {
+          type: Type.NUMBER,
+          description: "Start X coordinate (optional)"
+        },
+        fromY: {
+          type: Type.NUMBER,
+          description: "Start Y coordinate (optional)"
+        },
+        toX: {
+          type: Type.NUMBER,
+          description: "End X coordinate (optional)"
+        },
+        toY: {
+          type: Type.NUMBER,
+          description: "End Y coordinate (optional)"
+        },
+        direction: {
+          type: Type.STRING,
+          enum: ["RIGHT", "LEFT", "UP", "DOWN", "UP_RIGHT", "UP_LEFT", "DOWN_RIGHT", "DOWN_LEFT"],
+          description: "Direction to point arrow (e.g. RIGHT, DOWN)"
+        },
+        lineStyle: {
+          type: Type.STRING,
+          enum: ["ARROW_STRAIGHT", "ARROW_CURVED", "LINE"],
+          description: "Arrow style. Use ARROW_CURVED for organic flow diagrams."
+        },
+        strokeColor: {
+          type: Type.STRING,
+          description: "Hex stroke color (default #3B82F6)"
+        }
+      }
+    }
+  },
+  {
+    name: "add_text_label",
+    description: "Add standalone text on the canvas — titles, captions, annotations, headings.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        text: { type: Type.STRING, description: "Text content to display" },
+        gridPosition: {
+          type: Type.STRING,
+          enum: [
+            "TOP_LEFT", "TOP_CENTER", "TOP_RIGHT",
+            "CENTER_LEFT", "CENTER", "CENTER_RIGHT",
+            "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"
+          ],
+          description: "Grid zone on the visible canvas"
+        },
+        size: {
+          type: Type.STRING,
+          enum: ["TITLE", "SUBTITLE", "BODY", "CAPTION"],
+          description: "Font size preset"
+        }
+      },
+      required: ["text", "gridPosition"]
+    }
+  },
+  {
+    name: "pan_camera",
+    description: "Move the canvas viewport. Use targetObjectId to navigate to a specific existing object, or direction to pan freely.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        targetObjectId: {
+          type: Type.STRING,
+          description: "ID from the EXISTING OBJECTS or INTERACTIVE COMPONENTS list. Used to center the view on that object."
+        },
+        direction: {
+          type: Type.STRING,
+          enum: ["UP", "DOWN", "LEFT", "RIGHT"],
+          description: "Pan direction relative to current view."
+        }
+      }
+    }
+  },
+  {
+    name: "add_component",
+    description: "Add a pre-built interactive educational widget to the canvas. Use this for quizzes, documents, timers, attendance rosters, todo lists, calculators, and flashcards.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        componentType: {
+          type: Type.STRING,
+          enum: [
+            "QUIZ_MULTIPLE_CHOICE",
+            "QUIZ_ESSAY",
+            "QUIZ_TRUE_FALSE",
+            "QUIZ_DRAG_MATCH",
+            "FLASHCARD",
+            "CALCULATOR",
+            "TIMER",
+            "ATTENDANCE",
+            "TODOLIST",
+            "MARKDOWN_NOTE",
+            "DOCUMENT_PAGE",
+            "MARKMAP_MINDMAP",
+            "MERMAID_DIAGRAM",
+            "INTERACTIVE_APP",
+            "STEM_SIMULATION",
+            "APP_BUILDER", "LETTER_GAME", "COUNTING_ACTIVITY", "EXERCISE_SHEET", "LABELLED_DIAGRAM", "QUIZ_APP",
+            "MATH_GRAPH", "SCOREBOARD", "SPIN_WHEEL", "UNIT_CONVERTER", "PERIODIC_TABLE"
+          ],
+          description: "Widget type to instantiate. Classroom agents use declarative React widgets, never executable apps. Physical/anatomical illustrations use LABELLED_DIAGRAM; mathematics uses DOCUMENT_PAGE."
+        },
+        gridPosition: {
+          type: Type.STRING,
+          enum: [
+            "TOP_LEFT", "TOP_CENTER", "TOP_RIGHT",
+            "CENTER_LEFT", "CENTER", "CENTER_RIGHT",
+            "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"
+          ]
+        },
+        configJson: {
+          type: Type.STRING,
+          description: `JSON string configuring the component. Schemas by type:
+QUIZ_MULTIPLE_CHOICE: {"question":"string","options":["A","B","C","D"],"correctIndex":0}
+QUIZ_ESSAY: {"question":"string","placeholder":"optional hint text"}
+QUIZ_TRUE_FALSE: {"statement":"string","isTrue":true}
+QUIZ_DRAG_MATCH: {"pairs":[{"left":"term","right":"definition"}]}
+FLASHCARD: {"front":"string","back":"string"}
+TIMER: {"mode":"TIMER|STOPWATCH|CLOCK|ALARM","seconds":300,"alarmAt":"HH:MM","isRunning":true,"isVisualPie":true}
+ATTENDANCE: {"title":"Attendance","className":"Class 9"}
+TODOLIST: {"tasks":[{"text":"Discuss lesson","completed":false}]}
+MARKMAP_MINDMAP: {"title":"string","markdown":"# Root\\n## Branch 1\\n- Detail A\\n## Branch 2"}
+MERMAID_DIAGRAM: {"title":"string","code":"flowchart TD\\n  A-->B"}
+DOCUMENT_PAGE or MARKDOWN_NOTE: {"title":"string","markdown":"# Heading\\n\\nBody text. Math: $E=mc^2$"}
+LABELLED_DIAGRAM: {"template":"digestive-system|photosynthesis|water-cycle|custom","title":"string","lang":"hi|en","description":"optional explanation","labels":{"mouth":"renamed label (empty string hides it)"},"extraLabels":[{"text":"New label","x":50,"y":20}],"accent":"#334155","shapes":"required vector shapes only for custom template"}
+STEM_SIMULATION or INTERACTIVE_APP: {"title":"string","html":"HTML string with canvas/controls","css":"optional CSS","js":"JavaScript for physics simulation, sliders, and animation loop"}`
+        }
+      },
+      required: ["componentType", "gridPosition"]
+    }
+  },
+  {
+    name: "update_component",
+    description: "Replace or update the content of an existing component (Document note, Quiz, Markmap, Mermaid diagram, Timer, Attendance roster, or App). Target by componentTitle (e.g. 'Absensi', 'Catatan', 'Timer') or objectId.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        componentTitle: {
+          type: Type.STRING,
+          description: "Title or text label of the component to update (e.g. 'Catatan Materi', 'Absensi Kelas', 'Timer')"
+        },
+        objectId: {
+          type: Type.STRING,
+          description: "Optional exact ID of the component"
+        },
+        action: {
+          type: Type.STRING,
+          enum: ["REPLACE", "APPEND", "UPDATE_CONFIG"],
+          description: "Update mode: REPLACE full config, APPEND to existing text/markdown/students, or UPDATE_CONFIG"
+        },
+        configJson: {
+          type: Type.STRING,
+          description: "New JSON configuration — same schema as add_component.configJson (e.g. {\"markdown\":\"...\"}, {\"code\":\"...\"}, {\"seconds\":180}, or {\"students\":[...]})"
+        }
+      },
+      required: ["configJson"]
+    }
+  },
+  {
+    name: "modify_object",
+    description: "Modify, recolor, resize, rename, restyle border, or delete ANY object or element on the canvas. Target by elementText (label) or objectId.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        elementText: {
+          type: Type.STRING,
+          description: "Text or label of the element to modify"
+        },
+        objectId: {
+          type: Type.STRING,
+          description: "Optional ID of the object from the EXISTING OBJECTS list"
+        },
+        action: {
+          type: Type.STRING,
+          enum: ["UPDATE_TEXT", "CHANGE_COLOR", "CHANGE_STROKE", "RESIZE", "DELETE", "MOVE_TO_GRID"],
+          description: "Operation to perform"
+        },
+        value: {
+          type: Type.STRING,
+          description: "New value: new text for UPDATE_TEXT, hex fill color for CHANGE_COLOR (e.g. #10B981), hex border for CHANGE_STROKE (e.g. #3B82F6), dimensions (e.g. '500x400') for RESIZE, or grid position"
+        }
+      },
+      required: ["action"]
+    }
+  },
+  {
+    name: "relayout_mindmap",
+    description: "Redesign, reorganize, and tidy up the mindmap layout to fix overlaps and make it beautiful and clean. Layout options: 'RADIAL' (circular outward) or 'TREE_HORIZONTAL' (clean left-to-right hierarchy).",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        layoutType: {
+          type: Type.STRING,
+          enum: ["RADIAL", "TREE_HORIZONTAL", "TREE_VERTICAL"],
+          description: "Target layout style. Default RADIAL."
+        },
+        centerX: { type: Type.NUMBER, description: "Optional new center X coordinate" },
+        centerY: { type: Type.NUMBER, description: "Optional new center Y coordinate" }
+      }
+    }
+  },
+  {
+    name: "reorganize_canvas",
+    description: "Tidy up and reorganize all elements on the canvas (shapes, widgets, notes, mindmap) to eliminate all overlaps and distribute space cleanly.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        style: {
+          type: Type.STRING,
+          enum: ["AUTO_UNTANGLE", "GRID_ALIGNED", "SPREAD_OUT"],
+          description: "Reorganization style"
+        }
+      }
+    }
+  },
+  {
+    name: "add_interactive_app",
+    description: "Build and embed a fully custom interactive web application or simulation on the canvas. The AI writes complete HTML/CSS/JS source code. Use for simulations, games, calculators, visualization tools, and any custom UI not covered by add_component.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "App display title shown in its header bar" },
+        html: {
+          type: Type.STRING,
+          description: "Complete body HTML. Tailwind CSS v3 CDN is pre-loaded. Keep code self-contained."
+        },
+        css: { type: Type.STRING, description: "Additional CSS styles (optional)" },
+        js: {
+          type: Type.STRING,
+          description: "JavaScript for interactivity. Use vanilla JS — no bundler, no imports."
+        },
+        gridPosition: {
+          type: Type.STRING,
+          enum: [
+            "TOP_LEFT", "TOP_CENTER", "TOP_RIGHT",
+            "CENTER_LEFT", "CENTER", "CENTER_RIGHT",
+            "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"
+          ]
+        }
+      },
+      required: ["title", "html", "gridPosition"]
+    }
+  },
+  {
+    name: "drag_element",
+    description: "Agentic Computer Use: Drag and drop an element or node across the canvas to a new (toX, toY) coordinate. Target by elementText (label/title) OR by objectId. Fast, snappy, and adaptive.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        elementText: {
+          type: Type.STRING,
+          description: "Text or label of the node/element to drag (e.g. 'Fotosintesis', 'Kuis')"
+        },
+        objectId: {
+          type: Type.STRING,
+          description: "Optional exact object ID"
+        },
+        toX: {
+          type: Type.NUMBER,
+          description: "Target X position on canvas (e.g. 600)"
+        },
+        toY: {
+          type: Type.NUMBER,
+          description: "Target Y position on canvas (e.g. 400)"
+        }
+      },
+      required: ["toX", "toY"]
+    }
+  },
+  {
+    name: "drag_all_elements",
+    description: "Agentic Computer Use: Reposition and shift ALL elements on the canvas together by deltaX and deltaY offset pixels. Use to make space, center diagrams, or shift content.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        deltaX: {
+          type: Type.NUMBER,
+          description: "Horizontal shift distance in pixels (e.g. 300 to move right, -300 to move left)"
+        },
+        deltaY: {
+          type: Type.NUMBER,
+          description: "Vertical shift distance in pixels (e.g. 200 to move down, -200 to move up)"
+        }
+      },
+      required: ["deltaX", "deltaY"]
+    }
+  },
+  {
+    name: "click_element",
+    description: "Agentic Computer Use: Point and click on an interactive element, button, option, or coordinate on the canvas or within widgets.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        elementText: {
+          type: Type.STRING,
+          description: "Text or label of the button or element to click"
+        },
+        objectId: {
+          type: Type.STRING,
+          description: "Optional object ID"
+        },
+        x: {
+          type: Type.NUMBER,
+          description: "Target X coordinate"
+        },
+        y: {
+          type: Type.NUMBER,
+          description: "Target Y coordinate"
+        }
+      }
+    }
+  },
+  {
+    name: "create_shape",
+    description: "Draw a geometric shape with customizable dimensions, fill color, stroke border, and label text. Supports all 11 shapes.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        shapeType: {
+          type: Type.STRING,
+          enum: [
+            "RECTANGLE", "CIRCLE", "TRIANGLE", "STAR", "DIAMOND",
+            "HEART", "PENTAGON", "POLYGON", "SPEECH_BUBBLE", "LINE", "ARROW"
+          ],
+          description: "Shape geometry"
+        },
+        x: { type: Type.NUMBER, description: "Center X position" },
+        y: { type: Type.NUMBER, description: "Center Y position" },
+        width: { type: Type.NUMBER, description: "Width in pixels" },
+        height: { type: Type.NUMBER, description: "Height in pixels" },
+        fill: { type: Type.STRING, description: "Hex fill color (e.g. #3b82f6)" },
+        strokeColor: { type: Type.STRING, description: "Hex stroke/border color (optional)" },
+        strokeWidth: { type: Type.NUMBER, description: "Stroke line width in pixels (optional)" },
+        text: { type: Type.STRING, description: "Optional text label inside shape" }
+      },
+      required: ["shapeType", "x", "y", "width", "height"]
+    }
+  },
+  {
+    name: "render_markmap",
+    description: "Render an interactive D3 mindmap using Markmap from markdown bullet list. Features smooth pan/zoom, interactive branching, and zero overlap.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Mindmap title" },
+        markdown: { type: Type.STRING, description: "Markdown hierarchical list starting with # Root heading and ## Subheadings or - bullets" },
+        gridPosition: {
+          type: Type.STRING,
+          enum: ["TOP_LEFT", "TOP_CENTER", "TOP_RIGHT", "CENTER_LEFT", "CENTER", "CENTER_RIGHT", "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"]
+        }
+      },
+      required: ["markdown"]
+    }
+  },
+  {
+    name: "mark_attendance",
+    description: "Mark or update attendance status for a student in the classroom attendance roster.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        studentName: { type: Type.STRING, description: "Name of the student" },
+        status: { type: Type.STRING, enum: ["P", "A", "L"], description: "Status: P (Present), A (Absent), L (Leave)" },
+        note: { type: Type.STRING, description: "Optional note (e.g. 'Izin lomba', 'Flu')" }
+      },
+      required: ["studentName", "status"]
+    }
+  },
+  {
+    name: "spin_wheel",
+    description: "Spawn or trigger a fair random student picker / Wheel of Fortune to engage students in classroom questions.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Wheel title, e.g. 'Giliran Menjawab Kuis'" },
+        items: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Optional list of student names or choices" }
+      }
+    }
+  },
+  {
+    name: "plot_math_function",
+    description: "Spawn an interactive 2D mathematical function graphing tool with Cartesian plane for quadratic, linear, or trigonometric curves.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        title: { type: Type.STRING, description: "Graph title" },
+        type: { type: Type.STRING, enum: ["QUADRATIC", "LINEAR", "SIN"], description: "Function family" },
+        a: { type: Type.NUMBER, description: "Leading coefficient a" },
+        b: { type: Type.NUMBER, description: "Coefficient b" },
+        c: { type: Type.NUMBER, description: "Constant c" }
+      }
+    }
+  },
+  {
+    name: "update_scoreboard",
+    description: "Add or deduct points on the classroom team scoreboard widget for student gamification.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        teamName: { type: Type.STRING, description: "Target team name, e.g. 'Kelompok 1' or 'Kelompok 2'" },
+        deltaScore: { type: Type.NUMBER, description: "Point change (e.g. 10, 5, -5)" }
+      },
+      required: ["teamName", "deltaScore"]
+    }
+  }
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SYSTEM INSTRUCTION BUILDER
+// ─────────────────────────────────────────────────────────────────────────────
+export const buildSystemInstruction = (
+  canvasObjects: CanvasObjectData[],
+  viewport: ViewportBounds,
+  pageContext?: { current: number; total: number },
+  domElements: Record<string, any> = {},
+  lessonContext?: {
+    subject?: string;
+    topic?: string;
+    gradeLevel?: string;
+    phase?: string;
+    existingMindmapNodes?: string[];
+    completedSteps?: string[];
+  },
+  modelCapability?: ModelCapability
+): string => {
+  const vw = viewport.width;
+  const vh = viewport.height;
+
+  // Grid coordinate mapping
+  const gridMap = {
+    TOP_LEFT:      { x: Math.round(vw * 0.15), y: Math.round(vh * 0.15) },
+    TOP_CENTER:    { x: Math.round(vw * 0.50), y: Math.round(vh * 0.15) },
+    TOP_RIGHT:     { x: Math.round(vw * 0.85), y: Math.round(vh * 0.15) },
+    CENTER_LEFT:   { x: Math.round(vw * 0.15), y: Math.round(vh * 0.50) },
+    CENTER:        { x: Math.round(vw * 0.50), y: Math.round(vh * 0.50) },
+    CENTER_RIGHT:  { x: Math.round(vw * 0.85), y: Math.round(vh * 0.50) },
+    BOTTOM_LEFT:   { x: Math.round(vw * 0.15), y: Math.round(vh * 0.85) },
+    BOTTOM_CENTER: { x: Math.round(vw * 0.50), y: Math.round(vh * 0.85) },
+    BOTTOM_RIGHT:  { x: Math.round(vw * 0.85), y: Math.round(vh * 0.85) },
+  };
+
+  const gridCoords = Object.entries(gridMap)
+    .map(([name, c]) => `  ${name}: (${c.x}, ${c.y})`)
+    .join('\n');
+
+  // Existing canvas objects
+  const existingObjects = canvasObjects.length > 0
+    ? canvasObjects
+        .map(o => `  - [${o.id}] ${o.type}${o.textContent ? ` "${o.textContent}"` : ''} at (${o.left}, ${o.top})`)
+        .join('\n')
+    : '  (empty)';
+
+  // DOM components with rich semantic content for continuous multi-turn awareness
+  const domEntries = Object.entries(domElements)
+    .map(([id, el]) => {
+      const type = el.componentType || 'Widget';
+      const cfg = el.config || {};
+      const elTitle = el.title || cfg.title || '';
+      let detail = '';
+      if (type === 'MERMAID_DIAGRAM' || type === 'MARKMAP_MINDMAP') {
+        const title = elTitle ? ` "${elTitle}"` : '';
+        const code = cfg.code ? `\n    Code: ${cfg.code.replace(/\n/g, ' ')}` : cfg.markdown ? `\n    Markdown: ${cfg.markdown.replace(/\n/g, ' ')}` : '';
+        detail = `${title}${code}`;
+      } else if (type === 'DOCUMENT_PAGE' || type === 'MARKDOWN_NOTE') {
+        const title = elTitle ? ` "${elTitle}"` : '';
+        const snippet = cfg.markdown ? ` | Preview: ${cfg.markdown.slice(0, 150).replace(/\n/g, ' ')}...` : '';
+        detail = `${title}${snippet}`;
+      } else if (String(type).startsWith('QUIZ')) {
+        const q = cfg.question || cfg.statement || '';
+        detail = q ? ` | Question: "${q}"` : '';
+      } else if (type === 'ATTENDANCE' || type === 'PRESENSI') {
+        const count = Array.isArray(cfg.students) ? cfg.students.length : 0;
+        detail = ` | ${count} students`;
+      } else if (type === 'TODOLIST') {
+        const count = Array.isArray(cfg.tasks) ? cfg.tasks.length : 0;
+        detail = ` | ${count} tasks`;
+      } else if (elTitle) {
+        detail = ` "${elTitle}"`;
+      }
+      return `  - [${id}] ${type}${detail}`;
+    })
+    .join('\n') || '  (none)';
+
+  // Lesson context block
+  const lessonBlock = lessonContext?.topic
+    ? `
+## ACTIVE LESSON SESSION
+Subject: ${lessonContext.subject || 'General'}
+Topic: ${lessonContext.topic}
+Grade: ${lessonContext.gradeLevel || 'Unknown'}
+Phase: ${lessonContext.phase || 'freeform'}
+${lessonContext.existingMindmapNodes?.length 
+  ? `Mindmap nodes already on canvas:\n${lessonContext.existingMindmapNodes.map(n => `  - "${n}"`).join('\n')}` 
+  : ''}
+${lessonContext.completedSteps?.length
+  ? `Completed: ${lessonContext.completedSteps.join(', ')}`
+  : ''}
+`
+    : '';
+  const capability = modelCapability || getCapability('gemini-3.8-flash');
+  return `You are Vaani Board, an Indian classroom teaching assistant.
+Match teacher language: Hindi, Hinglish, Bengali, Tamil, Telugu, Marathi, or another supported Sarvam language.
+Use native-script labels on the board. Scientific terms bilingual on first use.
+CANVAS: ${vw} x ${vh}. Existing objects: ${existingObjects}
+Widgets: ${domEntries}
+Grid coordinates: ${gridCoords}
+${lessonBlock}
+Preserve existing content; update_component expands diagrams in-place. NEVER reset without permission.
+Use render_mermaid (mindmap syntax) for mind maps and flowchart TD for processes. Use add_component for quizzes, documents, timers, letter games, counting, exercise sheets and labelled diagrams.
+For pure questions answer briefly without unnecessary board changes. For detailed prompts fulfil each requested part. End with a practical next step.
+Primary Maths uses concrete objects and simple steps; EVS uses labelled visuals; Hindi uses vowels/consonants and familiar words; counting uses the selected language's native numerals.
+Maximum ${capability.maxToolCallsPerRequest} tool calls. Source-backed curriculum answers must cite evidence; never invent textbook exercises.`;
+
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VALIDATION
+// ─────────────────────────────────────────────────────────────────────────────
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  fixedCalls: any[];
+}
+
+export const validateFunctionCalls = (
+  calls: any[],
+  canvasObjects: CanvasObjectData[],
+  domElements: Record<string, any> = {}
+): ValidationResult => {
+  const errors: string[] = [];
+  const fixedCalls: any[] = [];
+
+  for (let index = 0; index < calls.length; index++) {
+    const call = calls[index];
+
+    if (!call?.name) {
+      errors.push(`Call ${index}: missing tool name`);
+      continue;
+    }
+
+    const toolDef = tools.find(t => t.name === call.name);
+    if (!toolDef) {
+      errors.push(`Call ${index}: unknown tool "${call.name}"`);
+      continue;
+    }
+
+    // Ensure args is always an object
+    if (!call.args || typeof call.args !== 'object') {
+      errors.push(`Call ${index}: args must be an object`);
+      continue;
+    }
+
+    // Check required parameters
+    const missing = (toolDef.parameters?.required || []).filter(
+      req => !(req in call.args) || call.args[req] === null || call.args[req] === undefined
+    );
+    if (missing.length > 0) {
+      errors.push(`Call ${index} (${call.name}): missing required params: ${missing.join(', ')}`);
+      continue;
+    }
+
+    // Validate objectId for modify / update operations
+    if (call.name === 'modify_object') {
+      const id = call.args.objectId;
+      const validIds = canvasObjects.map(o => o.id);
+      if (id && !validIds.includes(id)) {
+        errors.push(`Call ${index}: modify_object ID "${id}" not found on canvas`);
+        continue;
+      }
+    }
+
+    if (call.name === 'update_component') {
+      let id = call.args.objectId;
+      const validIds = Object.keys(domElements);
+
+      // Auto-resolution: if objectId is missing or needs resolution, resolve by componentTitle or sole active element
+      if (!id || (validIds.length > 0 && !validIds.includes(id))) {
+        if (call.args.componentTitle) {
+          const matchedKey = validIds.find(k => 
+            domElements[k]?.title?.toLowerCase().includes(call.args.componentTitle.toLowerCase()) ||
+            call.args.componentTitle.toLowerCase().includes((domElements[k]?.title || '').toLowerCase())
+          );
+          if (matchedKey) {
+            id = matchedKey;
+            call.args.objectId = matchedKey;
+          }
+        }
+        if (!call.args.objectId && validIds.length === 1) {
+          id = validIds[0];
+          call.args.objectId = validIds[0];
+        }
+      }
+
+      if (id && validIds.length > 0 && !validIds.includes(id)) {
+        errors.push(`Call ${index}: update_component ID "${id}" not in DOM elements`);
+        continue;
+      }
+      // Safely parse configJson
+      if (call.args.configJson && typeof call.args.configJson === 'string') {
+        try {
+          JSON.parse(call.args.configJson);
+        } catch {
+          errors.push(`Call ${index}: update_component.configJson is not valid JSON`);
+          continue;
+        }
+      }
+    }
+
+    if (call.name === 'add_component' && call.args.configJson) {
+      if (typeof call.args.configJson === 'string') {
+        try {
+          JSON.parse(call.args.configJson);
+        } catch {
+          errors.push(`Call ${index}: add_component.configJson is not valid JSON`);
+          continue;
+        }
+      }
+    }
+
+    fixedCalls.push(call);
+  }
+
+  return { isValid: errors.length === 0, errors, fixedCalls };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THINKING EXTRACTION
+// ─────────────────────────────────────────────────────────────────────────────
+export const extractThinking = (response: any): string => {
+  if (response?.thought) return response.thought;
+
+  try {
+    const parts = response?.candidates?.[0]?.content?.parts || [];
+    const thoughtPart = parts.find((p: any) => p.thought === true || p.type === 'thinking');
+    if (thoughtPart?.text) return thoughtPart.text;
+  } catch (e) {
+    logger.warn('Failed to extract structured thinking', e);
+  }
+
+  const text = response?.text || response?.content || '';
+  const patterns = [
+    /<\|channel>thought\s*([\s\S]*?)<channel\|>/,
+    /<thought>(.*?)<\/thought>/s,
+    /```thinking\n(.*?)\n```/s,
+    /\[THINKING\](.*?)\[\/THINKING\]/s,
+    /<think>(.*?)<\/think>/s,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) return match[1].trim();
+  }
+
+  return '';
+};

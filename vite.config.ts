@@ -1,0 +1,72 @@
+import path from 'path';
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { CONFIG } from './constants';
+
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, '.', '');
+    return {
+      server: {
+        port: Number(env.SERVER_PORT || CONFIG.server.defaultPort),
+        host: CONFIG.server.host,
+        watch: {
+          ignored: ['**/rooms_persistence.json'],
+        },
+      },
+      plugins: [
+        react(),
+        tailwindcss(),
+        VitePWA({
+          registerType: 'autoUpdate',
+          includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+          manifest: {
+            name: 'Vaani Board — Indian Classroom',
+            short_name: 'Vaani Board',
+            description: 'Voice-first classroom whiteboard',
+            theme_color: '#2563eb',
+            icons: [
+              {
+                src: 'pwa-192x192.png',
+                sizes: '192x192',
+                type: 'image/png'
+              },
+              {
+                src: 'pwa-512x512.png',
+                sizes: '512x512',
+                type: 'image/png'
+              },
+              {
+                src: 'pwa-512x512.png',
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable'
+              }
+            ]
+          },
+          workbox: {
+            skipWaiting: true,
+            clientsClaim: true,
+            cleanupOutdatedCaches: true,
+            navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
+            maximumFileSizeToCacheInBytes: 7 * 1024 * 1024,
+            globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
+
+          }
+        })
+      ],
+      // NOTE: GEMINI_API_KEY must NOT be exposed to the frontend bundle.
+      // All AI calls are proxied through the Express backend (/api/ai/*).
+      // Only non-sensitive build-time flags go here.
+      define: {
+        __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.0'),
+      },
+      resolve: {
+        alias: {
+          '@': path.resolve(__dirname, '.'),
+        }
+      }
+    };
+});
