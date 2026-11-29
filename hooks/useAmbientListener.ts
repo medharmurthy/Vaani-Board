@@ -102,7 +102,7 @@ export function useAmbientListener(onTranscript: (transcript: VoiceTranscript) =
             }
           } catch (error) {
             if (current.current !== session) return;
-            toast.warning(error instanceof Error ? error.message : 'Wispr Flow is unavailable.');
+            toast.warning(error instanceof Error ? error.message : 'Local speech recognition is unavailable.');
             if (error instanceof VoiceTranscriptionError && error.code === 'no_speech') {
               if (!containsSynthesis) askToSpeakAgain(useStore.getState().boardLanguage);
             } else stopAmbient();
@@ -141,7 +141,7 @@ export function useAmbientListener(onTranscript: (transcript: VoiceTranscript) =
       nextClip();
       useStore.getState().setHandsFreeListening(true);
       sounds.play('mic_on');
-      toast.info('Hands-free voice is on. Speak a command and pause. Audio is sent to Wispr Flow.');
+      toast.info('Hands-free voice is on. Speak a command and pause. Audio is transcribed locally.');
     } catch {
       if (current.current !== session) return;
       const hasMicrophone = Boolean(session.stream);
