@@ -7,7 +7,7 @@ export const voiceRouter = Router();
 const maxBase64Length = Math.ceil(MAX_VOICE_WAV_BYTES / 3) * 4;
 voiceRouter.use(json({ limit: maxBase64Length + 1024 }));
 
-const WISPR_TRANSCRIBE_URL = 'https://platform-api.wisprflow.ai/api/v1/dash/api';
+const DEFAULT_LOCAL_ASR_URL = 'http://127.0.0.1:8080/inference';
 const classroomWords = [
   'Vaani Board', 'Hinglish', 'NCERT', 'Mermaid', 'KaTeX', 'Exploration', 'Ganita Manjari',
   'pancreas', 'oesophagus', 'photosynthesis', 'chlorophyll', 'evapotranspiration',
@@ -18,21 +18,25 @@ const request = z.object({
   mode: z.enum(['command', 'dictate']).default('command'),
 });
 
-const providerErrors: Record<number, { status: number; code: string; error: string }> = {
-  401: { status: 502, code: 'wispr_access', error: 'Wispr Flow rejected the API key. Check your Developer Platform credentials, or use text input.' },
-  403: { status: 502, code: 'wispr_access', error: 'Wispr Flow API access was denied. Check your organization approval, or use text input.' },
-  429: { status: 429, code: 'wispr_limit', error: 'Wispr Flow has reached its rate or usage limit. Retry or use text input.' },
-};
+const localAsrUrl = () => process.env.LOCAL_ASR_URL?.trim() || DEFAULT_LOCAL_ASR_URL;
 
-voiceRouter.get('/status', (_req, res) => res.json({
-  provider: 'wispr', configured: Boolean(process.env.WISPR_API_KEY?.trim()),
-  lessonLanguages: Object.keys(LANGUAGE_PROFILES), fallback: 'text', readAloud: 'browser',
-}));
+voiceRouter.get('/status', async (_req, res) => {
+  let configured = false;
+  try {
+    const endpoint = new URL(localAsrUrl());
+    endpoint.pathname = '/';
+    endpoint.search = '';
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(1200) });
+    configured = response.ok;
+  } catch {}
+  return res.json({ provider: 'whisper.cpp', configured, local: true,
+    lessonLanguages: Object.keys(LANGUAGE_PROFILES), fallback: 'text', readAloud: 'browser' });
+});
 
 voiceRouter.post('/stt', async (req, res) => {
   const parsed = request.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid voice request. Use a 16 kHz PCM WAV recording.' });
-  const { base64Audio, language, mode } = parsed.data;
+  const { base64Audio } = parsed.data;
   if (base64Audio.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64Audio)) {
     return res.status(400).json({ error: 'Audio must be base64-encoded PCM WAV.' });
   }
@@ -43,42 +47,36 @@ voiceRouter.post('/stt', async (req, res) => {
   if (duration < MIN_VOICE_SECONDS) return res.sendStatus(204);
   if (duration > MAX_VOICE_SECONDS) return res.status(413).json({ error: 'Audio must be at most two minutes.' });
 
-  const key = process.env.WISPR_API_KEY?.trim();
-  if (!key) return res.status(503).json({
-    code: 'missing_key', error: 'Wispr Flow API access is not configured. Set WISPR_API_KEY on the server, or use text input.',
-  });
-
   const controller = new AbortController();
   const cancel = () => controller.abort();
   res.on('close', cancel);
   try {
-    // Include Hindi and English hints so choosing a lesson language does not force one spoken language.
-    const hints = [...new Set([language === 'od' ? 'or' : language, 'hi', 'en'])];
-    const response = await fetch(WISPR_TRANSCRIBE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        audio: base64Audio, language: hints,
-        context: { app: { name: 'Vaani Board', type: mode === 'command' ? 'ai' : 'other' }, dictionary_context: classroomWords },
-      }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(35_000)]),
+    // Whisper auto-detects the spoken language. Do not force the lesson language:
+    // teachers commonly speak a different language or code-switch while teaching.
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type: 'audio/wav' }), 'voice.wav');
+    form.append('response_format', 'verbose_json');
+    form.append('temperature', '0');
+    form.append('language', 'auto');
+    form.append('detect_language', 'true');
+    form.append('prompt', classroomWords.join(', '));
+    const response = await fetch(localAsrUrl(), {
+      method: 'POST', body: form,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
     });
     if (!response.ok) {
-      const failure = providerErrors[response.status] || {
-        status: 502, code: 'wispr_failed', error: 'Wispr Flow could not transcribe the recording. Retry or use text input.',
-      };
-      return res.status(failure.status).json({ code: failure.code, error: failure.error });
+      return res.status(502).json({ code: 'local_asr_failed', error: 'Local speech recognition failed. Check that the Whisper server is running, or type your command.' });
     }
     const result = await response.json();
     if (typeof result.text !== 'string' || !result.text.trim()) {
       return res.status(422).json({ code: 'no_speech', error: 'No speech recognised. Speak again or type your command.' });
     }
     return res.set('Cache-Control', 'no-store').json({
-      text: result.text, language: typeof result.detected_language === 'string' ? result.detected_language : null, engine: 'wispr',
+      text: result.text, language: typeof result.language === 'string' ? result.language : null, engine: 'whisper.cpp',
     });
   } catch {
     if (controller.signal.aborted) return;
-    return res.status(502).json({ code: 'wispr_failed', error: 'Wispr Flow is unavailable. Retry or use text input.' });
+    return res.status(503).json({ code: 'local_asr_unavailable', error: 'Local speech recognition is unavailable. Start the Whisper server, then retry or type your command.' });
   } finally {
     res.off('close', cancel);
   }
