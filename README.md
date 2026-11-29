@@ -24,13 +24,26 @@ Tap the mic to record or stop. Hold and release Space when focus is outside a te
 
 Open **Tools** in the board header for the calculator, attendance, quizzes, and other classroom tools. You can create quizzes and flashcards manually.
 
-## Get Wispr Flow API access
+## Local multilingual speech recognition
 
-1. Sign in to the [Wispr Developer Platform](https://platform.wisprflow.ai). Wispr approves organizations for Voice Interface API access. For access questions, email [enterprise@wisprflow.ai](mailto:enterprise@wisprflow.ai). [Official quickstart](https://api-docs.wisprflow.ai/quickstart)
-2. Once approved, open **API Keys**, choose **Create new key**, and put the key in `WISPR_API_KEY` in the project's `.env` file. Restart the server. The browser records and resamples audio on-device, then Express sends it to Wispr for a final transcript. [REST contract](https://api-docs.wisprflow.ai/rest_api_transcribe)
-3. The [Scaler dashboard](https://hackos.scaler.com/wispr/dashboard.html) lists a Flow Pro reward for the Flow app. Developer API credits are separate and have not been confirmed. Ask [Scaler hackathon support](mailto:wispr.support@scaler.com) whether your team has API access or credits.
+The built in microphone uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp), a local open-source speech recognition server. It does not require API keys or credits. Vaani Board currently offers Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. Transcription asks the multilingual model to detect the spoken language, rather than forcing the selected lesson language.
 
-Without a key, the board's mic button opens the command field. Dictate into it with the [Wispr Flow app](https://wisprflow.ai/downloads), then submit the text. The built-in mic needs a key, an internet connection and a browser on localhost or HTTPS. Read-aloud uses the voices installed on the teacher's device, with captions available for each segment.
+Build whisper.cpp and download a multilingual model on the same machine that runs the Vaani Board Express server. For example, on Linux or macOS with CMake and a C++ compiler installed:
+
+```sh
+git clone https://github.com/ggml-org/whisper.cpp.git
+cd whisper.cpp
+cmake -B build
+cmake --build build -j --config Release
+sh ./models/download-ggml-model.sh large-v3-turbo-q5_0
+./build/bin/whisper-server -m models/ggml-large-v3-turbo-q5_0.bin --host 127.0.0.1 --port 8080 -t 4
+```
+
+Keep that process running, then start Vaani Board in a second terminal with `npm run dev`. Set `LOCAL_ASR_URL` in `.env` if the Whisper server uses a different host or port. The app checks that the local server is reachable and enables the mic when it is ready. Audio stays on the machine running the Express server. For a remote deployment, run whisper.cpp on that server and protect its network access; do not expose the inference port publicly.
+
+Before the demo, rehearse the exact commands in each language you plan to show. Accuracy and latency vary by language, accent, microphone and hardware. `large-v3-turbo-q5_0` is a multilingual quantized model; a smaller model can reduce setup and memory needs, while a GPU build can improve transcription speed.
+
+Read-aloud uses voices installed on the teacher's device, with captions available for each segment.
 
 ## Choose a lesson provider
 
@@ -46,7 +59,7 @@ Run `npm run ingest:syllabus` to build the local index for NCERT Class 9 *Explor
 
 Choose **Share** to create a live student link. Students follow the teacher’s board and can answer published quizzes, with feedback on their own devices. Teacher proposals, attendance and the scoreboard stay private. The student browser needs network access to the Express server. For an internet-facing deployment use HTTPS and restrict the AI and voice API routes to authorised teachers.
 
-Lessons save to IndexedDB and can be reopened from History. Export supports PNG, SVG and PDF. A production build makes the board installable as a PWA and caches the app for offline board work. Live sharing and Wispr transcription require a connection.
+Lessons save to IndexedDB and can be reopened from History. Export supports PNG, SVG and PDF. A production build makes the board installable as a PWA and caches the app for offline board work. Live sharing requires a connection; speech transcription requires the local Whisper service to be running.
 
 ```sh
 npm run check
