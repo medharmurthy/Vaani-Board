@@ -100,6 +100,6 @@ export async function transcribeAudio(
   });
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new VoiceTranscriptionError(data.error || 'Wispr Flow is unavailable. Retry or use text input.', data.code);
+  if (!response.ok) throw new VoiceTranscriptionError(data.error || 'Local speech recognition is unavailable. Retry or use text input.', data.code);
   return typeof data.text === 'string' && data.text.trim() ? data : null;
 }
