@@ -345,7 +345,8 @@ export const DomOverlay: React.FC = () => {
         case 'GRAFIK_MATEMATIKA':
           return <MathGraphTool config={el.config} />;
         case 'FLASHCARD':
-          return <FlashcardTool config={el.config} />;
+          return <FlashcardTool config={el.config || {}} onEdit={isViewer ? undefined : fields =>
+            useStore.getState().updateDomElement(el.id, { config: { ...el.config, ...fields } })} />;
         case 'MARKMAP_MINDMAP':
         case 'MERMAID_DIAGRAM':
           return <MermaidTool id={el.id} config={el.config} />;

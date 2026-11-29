@@ -12,7 +12,7 @@ import { BoardSettingsTool } from './BoardSettingsTool';
 import { useStore } from '../store';
 import { Clock, PencilRuler, FileText, HelpCircle, Activity, Network, Users, CheckSquare, Settings } from 'lucide-react';
 
-export const ToolOverlay: React.FC = () => {
+export function ToolOverlay({ onQuizPrompt }: { onQuizPrompt: (prompt: string) => void }) {
   const {
     isTimerOpen, toggleTimer,
     isCalculatorOpen, toggleCalculator,
@@ -28,7 +28,7 @@ export const ToolOverlay: React.FC = () => {
   return (
     <React.Fragment>
       <FloatingToolContainer
-        title="Timer & Waktu"
+        title="Timer"
         isOpen={isTimerOpen}
         onClose={toggleTimer}
         icon={Clock}
@@ -39,7 +39,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Kalkulator"
+        title="Calculator"
         isOpen={isCalculatorOpen}
         onClose={toggleCalculator}
         icon={PencilRuler}
@@ -51,7 +51,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Catatan"
+        title="Notes"
         isOpen={isNotesOpen}
         onClose={toggleNotes}
         icon={FileText}
@@ -63,7 +63,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Kuis Hub"
+        title="Quizzes"
         isOpen={isQuizOpen}
         onClose={toggleQuiz}
         icon={HelpCircle}
@@ -71,11 +71,11 @@ export const ToolOverlay: React.FC = () => {
         width={380}
         height={480}
       >
-        <QuizTool />
+        <QuizTool onGenerate={onQuizPrompt} />
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Konversi Satuan"
+        title="Unit converter"
         isOpen={isUnitConverterOpen}
         onClose={toggleUnitConverter}
         icon={Activity}
@@ -87,7 +87,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Tabel Periodik"
+        title="Periodic table"
         isOpen={isPeriodicTableOpen}
         onClose={togglePeriodicTable}
         icon={Network}
@@ -99,7 +99,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Pencatat Kehadiran"
+        title="Attendance"
         isOpen={isAttendanceOpen}
         onClose={toggleAttendance}
         icon={Users}
@@ -111,7 +111,7 @@ export const ToolOverlay: React.FC = () => {
       </FloatingToolContainer>
 
       <FloatingToolContainer
-        title="Daftar Tugas"
+        title="To-do list"
         isOpen={isTodoListOpen}
         onClose={toggleTodoList}
         icon={CheckSquare}

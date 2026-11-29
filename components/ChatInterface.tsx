@@ -44,6 +44,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
   const isAiDrawerOpen = useStore(state => state.isAiDrawerOpen);
   const transcribeMode = useStore(state => state.transcribeMode);
 
+  const [wisprConfigured, setWisprConfigured] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [readCaption, setReadCaption] = useState('');
   const audioUploadInputRef = useRef<HTMLInputElement>(null);
@@ -56,6 +57,15 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     const state = useStore.getState();
     if (!state.isAiDrawerOpen) state.toggleAiDrawer();
     requestAnimationFrame(() => document.getElementById('classroom-command-input')?.focus());
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/voice/status', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => { if (!controller.signal.aborted) setWisprConfigured(result?.configured === true); })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const receiveTranscript = useCallback(({ text }: VoiceTranscript) => {
@@ -82,6 +92,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     : status === 'requesting' ? 'Cancel microphone request'
     : status === 'transcribing' ? 'Cancel transcription'
     : isBusy ? 'Cancel pending changes'
+    : !wisprConfigured ? 'Use Wispr Flow desktop dictation'
     : transcribeMode === 'upload_audio' ? 'Upload recorded speech' : 'Record speech with Wispr Flow';
 
   const handleVoiceToggle = useCallback(() => {
@@ -89,17 +100,19 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     if (status === 'transcribing') { cancel(); return; }
     const state = useStore.getState();
     if (state.isThinking || state.isActing || state.actionQueue.length) { state.abortTask(); return; }
+    if (!wisprConfigured) { openTypedInput(); return; }
     stopAmbient();
     setVoiceNotice(null);
     if (state.transcribeMode === 'upload_audio') audioUploadInputRef.current?.click();
     else void start();
-  }, [status, finish, cancel, start, stopAmbient]);
+  }, [status, finish, cancel, start, stopAmbient, wisprConfigured, openTypedInput]);
 
   const toggleHandsFree = useCallback(() => {
+    if (!wisprConfigured) { openTypedInput(); return; }
     cancel();
     setVoiceNotice(null);
     toggleAmbient();
-  }, [cancel, toggleAmbient]);
+  }, [cancel, toggleAmbient, wisprConfigured, openTypedInput]);
 
   useEffect(() => {
     const onCaption = (event: Event) => setReadCaption((event as CustomEvent<string>).detail);
@@ -118,7 +131,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     let started = false;
     let delay: ReturnType<typeof setTimeout>;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey
+      if (!wisprConfigured || event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey
         || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a, [contenteditable], [role="button"]'))
         || document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (recordingStatus.current !== 'idle' || useStore.getState().isHandsFreeListening) return;
@@ -157,7 +170,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
       window.removeEventListener('blur', abandon);
       clearTimeout(delay);
     };
-  }, [start, finish, cancel]);
+  }, [start, finish, cancel, wisprConfigured]);
 
   const handleZoom = (direction: 'in' | 'out' | 'reset') => {
     if (!canvasRef.current) return;
@@ -304,7 +317,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
                           : aiReadiness}
                       </span>
                       <span className="hidden truncate text-[11px] text-slate-500 sm:block">
-                        {showAudio ? 'Wispr Flow' : liveAiStatus.online ? liveAiStatus.model : 'Type or hold Space to speak'}
+                        {!wisprConfigured ? 'Dictate with the Wispr Flow app' : showAudio ? 'Wispr Flow' : 'Type or hold Space to speak'}
                       </span>
                     </div>
                  </div>
@@ -327,11 +340,12 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
                     </button>
                     <button
                       type="button"
+                      hidden={!wisprConfigured}
                       onClick={toggleHandsFree}
                       aria-label="Hands-free voice"
                       aria-pressed={isAmbientActive}
                       title={isAmbientActive ? 'Turn off hands-free voice' : 'Turn on hands-free voice'}
-                      className={`grid size-11 place-items-center rounded-xl ${isAmbientActive ? 'bg-blue-100 text-blue-800' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}
+                      className={`${wisprConfigured ? 'grid' : 'hidden'} size-11 place-items-center rounded-xl ${isAmbientActive ? 'bg-blue-100 text-blue-800' : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700'}`}
                     >
                       <Radio size={20} />
                     </button>

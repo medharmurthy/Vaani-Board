@@ -19,7 +19,7 @@ export function QuickGuideModal({ onClose, isOpen = true, onSamplePromptClick }:
     <section role="dialog" aria-modal="true" aria-label="Teacher guide" className="w-full max-w-xl max-h-[90vh] overflow-auto rounded-2xl bg-white p-6 text-slate-900">
       <button className="float-right min-h-12 min-w-12" onClick={onClose} aria-label="Close guide"><X /></button>
       <h1 className="text-2xl font-bold">Teacher guide</h1>
-      <p className="mt-4">Tap the mic or hold Space to speak. Select your lesson language in Classroom or Settings. Tap a transcript to correct it.</p>
+      <p className="mt-4">Open Tools for attendance, calculator, timer, quizzes, and more. With a Wispr API key, tap the mic or hold Space to speak. With the Wispr Flow desktop app, dictate into the Assistant command field and press Enter.</p>
       <ul className="mt-4 space-y-2">{examples.map(example => <li key={example}>
         <button type="button" className="min-h-11 w-full rounded-lg bg-blue-50 px-3 text-left hover:bg-blue-100" onClick={() => { onSamplePromptClick?.(example); onClose(); }}>{example}</button>
       </li>)}</ul>

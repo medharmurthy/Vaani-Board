@@ -30,3 +30,22 @@ export function approveClassroomProposal(id: string, canvas?: any): boolean {
   state.dismissProposal(id);
   return true;
 }
+export function addClassroomCard(componentType: string, config: Record<string, unknown> = {}, width = 440, height = 420) {
+  const state = useStore.getState();
+  if (state.isViewerUrl) return;
+  state.addAction({
+    id: crypto.randomUUID(), type: 'RENDER_HTML', status: 'PENDING',
+    payload: { html: '', componentType, config: { lang: state.boardLanguage, ...config }, x: 0, y: 0, width, height },
+  });
+}
+
+export function openAttendanceCard() {
+  const { domElements } = useStore.getState();
+  const attendance = Object.values(domElements).find(card => ['ATTENDANCE', 'PRESENSI'].includes(card.componentType ?? ''));
+  if (attendance) {
+    window.dispatchEvent(new CustomEvent('vaani:focus-board-card', { detail: { id: attendance.id } }));
+  } else {
+    addClassroomCard('ATTENDANCE', { title: 'Attendance', students: [] });
+  }
+  return Boolean(attendance);
+}

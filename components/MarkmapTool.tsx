@@ -13,28 +13,19 @@ interface MarkmapToolProps {
   };
 }
 
-const DEFAULT_MARKDOWN = `# Sistem Tata Surya
-## Matahari (Bintang Pusat)
-- Sumber Energi Utama
-- Gravitasi Pengikat
-## Planet Dalam (Terestrial)
-- Merkurius
-  - Planet Terdekat
-  - Suhu Ekstrem
+const DEFAULT_MARKDOWN = `# Solar system
+## Sun
+- Main source of energy
+## Inner planets
+- Mercury
 - Venus
-  - Atmosfer Tebal CO2
-  - Terpanas
-- Bumi
-  - Air Cair & Kehidupan
-  - Satelit: Bulan
+- Earth
 - Mars
-  - Planet Merah
-  - Olympus Mons
-## Planet Luar (Raksasa Gas & Es)
-- Jupiter (Terbesar)
-- Saturnus (Cincin Es)
-- Uranus (Rotasi Miring)
-- Neptunus (Paling Jauh)`;
+## Outer planets
+- Jupiter
+- Saturn
+- Uranus
+- Neptune`;
 
 const transformer = new Transformer();
 
@@ -45,7 +36,7 @@ export const MarkmapTool: React.FC<MarkmapToolProps> = ({ config }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const rawMarkdown = config.markdown || config.content || DEFAULT_MARKDOWN;
-  const title = config.title || 'Peta Konsep Markmap';
+  const title = config.title || 'Concept map';
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -150,7 +141,7 @@ export const MarkmapTool: React.FC<MarkmapToolProps> = ({ config }) => {
           style={{ width: '100%', height: '100%' }}
         />
         <div className="absolute bottom-2 right-2 text-[9px] text-slate-400 font-medium pointer-events-none bg-white/70 px-2 py-0.5 rounded backdrop-blur">
-          Klik titik ranting untuk buka/tutup cabang
+          Select a branch point to expand or collapse it
         </div>
       </div>
     </div>

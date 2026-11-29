@@ -22,13 +22,15 @@ Open [localhost:3000](http://localhost:3000). Try the keyboard icon beside the m
 
 Tap the mic to record or stop. Hold and release Space when focus is outside a text field. Hands-free mode submits after 1.5 seconds of silence. Tap the last transcript to correct and resend it. If a misheard command changed the board, use **Undo and resend**. Voice commands such as `move item 2 left` use the item badges, and `delete item 2` waits for confirmation.
 
+Open **Tools** in the board header for the calculator, attendance, quizzes, and other classroom tools. You can create quizzes and flashcards manually.
+
 ## Get Wispr Flow API access
 
 1. Sign in to the [Wispr Developer Platform](https://platform.wisprflow.ai). Wispr approves organizations for Voice Interface API access. For access questions, email [enterprise@wisprflow.ai](mailto:enterprise@wisprflow.ai). [Official quickstart](https://api-docs.wisprflow.ai/quickstart)
 2. Once approved, open **API Keys**, choose **Create new key**, and put the key in `WISPR_API_KEY` in the project's `.env` file. Restart the server. The browser records and resamples audio on-device, then Express sends it to Wispr for a final transcript. [REST contract](https://api-docs.wisprflow.ai/rest_api_transcribe)
 3. The [Scaler dashboard](https://hackos.scaler.com/wispr/dashboard.html) lists a Flow Pro reward for the Flow app. Developer API credits are separate and have not been confirmed. Ask [Scaler hackathon support](mailto:wispr.support@scaler.com) whether your team has API access or credits.
 
-While waiting for a key, open the board's command field and dictate into it with the [Wispr Flow app](https://wisprflow.ai/downloads), then submit the text. The built-in mic needs a key, an internet connection and a browser on localhost or HTTPS. Read-aloud uses the voices installed on the teacher's device, with captions available for each segment.
+Without a key, the board's mic button opens the command field. Dictate into it with the [Wispr Flow app](https://wisprflow.ai/downloads), then submit the text. The built-in mic needs a key, an internet connection and a browser on localhost or HTTPS. Read-aloud uses the voices installed on the teacher's device, with captions available for each segment.
 
 ## Choose a lesson provider
 

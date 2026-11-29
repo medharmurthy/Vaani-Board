@@ -18,21 +18,21 @@ interface RadialItemDef {
 
 const INNER_RING_ITEMS: RadialItemDef[] = [
   { id: 'timer', label: 'Timer', icon: Clock, color: 'text-amber-600', bg: 'bg-amber-100', onClick: (s) => s.toggleTimer() },
-  { id: 'calc', label: 'Kalkulator', icon: PencilRuler, color: 'text-cyan-600', bg: 'bg-cyan-100', onClick: (s) => s.toggleCalculator() },
-  { id: 'notes', label: 'Catatan', icon: FileText, color: 'text-violet-600', bg: 'bg-violet-100', onClick: (s) => s.toggleNotes() },
-  { id: 'quiz', label: 'Kuis', icon: HelpCircle, color: 'text-fuchsia-600', bg: 'bg-fuchsia-100', onClick: (s) => s.toggleQuiz() },
+  { id: 'calc', label: 'Calculator', icon: PencilRuler, color: 'text-cyan-600', bg: 'bg-cyan-100', onClick: (s) => s.toggleCalculator() },
+  { id: 'notes', label: 'Notes', icon: FileText, color: 'text-violet-600', bg: 'bg-violet-100', onClick: (s) => s.toggleNotes() },
+  { id: 'quiz', label: 'Quiz', icon: HelpCircle, color: 'text-fuchsia-600', bg: 'bg-fuchsia-100', onClick: (s) => s.toggleQuiz() },
   { id: 'pencil', label: 'Pena', icon: Pencil, color: 'text-blue-600', bg: 'bg-blue-100', onClick: (s) => s.setActiveTool('PENCIL') },
-  { id: 'ai', label: 'Asisten', icon: Sparkles, color: 'text-[#1550aa]', bg: 'bg-[#ffcc00]', onClick: (s) => s.toggleAiDrawer() },
+  { id: 'ai', label: 'Assistant', icon: Sparkles, color: 'text-[#1550aa]', bg: 'bg-[#ffcc00]', onClick: (s) => s.toggleAiDrawer() },
 ];
 
 const OUTER_RING_ITEMS: RadialItemDef[] = [
-  { id: 'periodic', label: 'Periodik', icon: Network, color: 'text-teal-600', bg: 'bg-teal-100', onClick: (s) => s.togglePeriodicTable() },
-  { id: 'convert', label: 'Konversi', icon: Activity, color: 'text-orange-600', bg: 'bg-orange-100', onClick: (s) => s.toggleUnitConverter() },
-  { id: 'attendance', label: 'Absensi', icon: Users, color: 'text-sky-600', bg: 'bg-sky-100', onClick: (s) => s.toggleAttendance() },
-  { id: 'todo', label: 'Tugas', icon: CheckSquare, color: 'text-emerald-700', bg: 'bg-emerald-100', onClick: (s) => s.toggleTodoList() },
+  { id: 'periodic', label: 'Periodic table', icon: Network, color: 'text-teal-600', bg: 'bg-teal-100', onClick: (s) => s.togglePeriodicTable() },
+  { id: 'convert', label: 'Unit converter', icon: Activity, color: 'text-orange-600', bg: 'bg-orange-100', onClick: (s) => s.toggleUnitConverter() },
+  { id: 'attendance', label: 'Attendance', icon: Users, color: 'text-sky-600', bg: 'bg-sky-100', onClick: (s) => s.toggleAttendance() },
+  { id: 'todo', label: 'To-do list', icon: CheckSquare, color: 'text-emerald-700', bg: 'bg-emerald-100', onClick: (s) => s.toggleTodoList() },
   { id: 'shape', label: 'Bentuk', icon: Square, color: 'text-indigo-600', bg: 'bg-indigo-100', onClick: (s) => s.setActiveTool('RECTANGLE') },
   { id: 'text', label: 'Teks', icon: Type, color: 'text-emerald-600', bg: 'bg-emerald-100', onClick: (s) => s.setActiveTool('TEXT') },
-  { id: 'eraser', label: 'Penghapus', icon: Eraser, color: 'text-rose-600', bg: 'bg-rose-100', onClick: (s) => s.setActiveTool('ERASER') },
+  { id: 'eraser', label: 'Eraser', icon: Eraser, color: 'text-rose-600', bg: 'bg-rose-100', onClick: (s) => s.setActiveTool('ERASER') },
 ];
 
 export const SmartboardRadial: React.FC = () => {
@@ -192,7 +192,7 @@ export const SmartboardRadial: React.FC = () => {
             className={`w-18 h-18 rounded-full flex items-center justify-center shadow-[0_12px_36px_rgba(21,80,170,0.35)] transition-colors cursor-pointer border-3 border-white ${
               isOpen ? 'bg-[#0a1a3a] text-white' : 'bg-[#1550aa] text-white'
             }`}
-            title="Buka Menu Alat Lingkaran (Radial Quick-Menu)"
+            title="Open classroom shortcuts"
           >
             <motion.div
               animate={{ rotate: isOpen ? 135 : 0 }}

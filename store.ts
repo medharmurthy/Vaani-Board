@@ -732,7 +732,7 @@ export const useStore = create<AppStore>((set, get) => ({
     const id = `wheel_${Date.now()}`;
     get().updateDomElement(id, {
       id,
-      html: '<div>Roda</div>',
+      html: '',
       componentType: 'SPIN_WHEEL',
       config: { title: 'Random student picker' },
       x: 960,
@@ -768,9 +768,9 @@ export const useStore = create<AppStore>((set, get) => ({
     const id = `math_${Date.now()}`;
     get().updateDomElement(id, {
       id,
-      html: '<div>Grafik</div>',
+      html: '',
       componentType: 'MATH_GRAPH',
-      config: { title: 'Grafik Matematika Interaktif', type: 'QUADRATIC', a: 1, b: -2, c: -3 },
+      config: { title: 'Interactive math graph', type: 'QUADRATIC', a: 1, b: -2, c: -3 },
       x: 960,
       y: 540,
       width: 460,

@@ -73,13 +73,13 @@ export const AgentCursor: React.FC = () => {
     }
   }, [agentMessage]);
 
-  let timeStatus = 'Memproses...';
+  let timeStatus = 'Working…';
   let timeColor = 'text-emerald-300';
   if (thinkTime > 15) {
-    timeStatus = 'Agak lambat...';
+    timeStatus = 'Taking longer…';
     timeColor = 'text-rose-300';
   } else if (thinkTime > 7) {
-    timeStatus = 'Normal...';
+    timeStatus = 'Working…';
     timeColor = 'text-amber-300';
   }
 

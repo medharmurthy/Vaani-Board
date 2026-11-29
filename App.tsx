@@ -6,6 +6,7 @@ import { FileUploadButton } from './components/FileUploadButton';
 import { AttachedDocumentBadge } from './components/AttachedDocumentBadge';
 import { ShareDialog } from './components/ShareDialog';
 import { ExportDialog } from './components/ExportDialog';
+import { ClassroomToolMenu } from './components/ClassroomToolMenu';
 import { ToolOverlay } from './components/ToolOverlay';
 import { AssistiveDock } from './components/AssistiveDock';
 import { HistoryView } from './components/HistoryView';
@@ -328,6 +329,7 @@ const App: React.FC = () => {
 
             {/* Right Section: Actions */}
             <div className="flex items-center justify-end gap-2 shrink-0 z-10">
+              <ClassroomToolMenu />
               {/* Assistant Button */}
               <motion.button
                 whileHover={{ scale: 1.04 }}
@@ -395,7 +397,7 @@ const App: React.FC = () => {
                 if (!isAiDrawerOpen) toggleAiDrawer();
               }}
             />
-            <ToolOverlay />
+            <ToolOverlay onQuizPrompt={prompt => void processUserPrompt(prompt, canvasRef)} />
             <AssistiveDock />
 
             {/* Mobile Sidebar Overlay */}
@@ -763,6 +765,7 @@ const App: React.FC = () => {
                       </div>
                     )}
 
+                    <p className="mb-2 text-xs text-slate-600">Using Wispr Flow on your device? Dictate into the command field with your Flow shortcut, then press Enter.</p>
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -795,13 +798,14 @@ const App: React.FC = () => {
                             }}
                             disabled={isThinking}
                             className={`text-slate-400 hover:text-blue-600 transition-colors p-2.5 rounded-[1.1rem] hover:bg-blue-50 active:scale-95 ${isThinking ? 'opacity-40 pointer-events-none' : ''}`}
-                            title={t('switchToVoice', 'Beralih ke mode suara')}
+                            title="Use the board microphone"
                           >
                             <Mic size={20} />
                           </button>
                         </div>
                         <textarea
                           id="classroom-command-input"
+                          autoFocus
                           aria-label="Classroom command"
                           value={chatInputText}
                           onChange={(e) => {
@@ -821,9 +825,9 @@ const App: React.FC = () => {
                             ? t('tridoIsThinking', 'Vaani Board is thinking…')
                             : (attachedDocument 
                                 ? (attachedDocument.category === 'pdf' 
-                                    ? 'Tanya tentang PDF ini...' 
-                                    : 'Tanya tentang dokumen ini...') 
-                                : t('askSomething', 'Tanya sesuatu atau masukkan instruksi lengkap...'))}
+                                    ? 'Ask about this PDF…'
+                                    : 'Ask about this document…')
+                                : t('askSomething', 'Type a classroom command…'))}
                           className="flex-1 w-full bg-transparent border-none outline-none text-[14.5px] font-semibold text-slate-800 placeholder-slate-400 px-2 py-2 resize-none max-h-40 min-h-[38px] leading-relaxed disabled:opacity-50 disabled:cursor-not-allowed overflow-y-auto"
                         />
                          <div className="pb-0.5">

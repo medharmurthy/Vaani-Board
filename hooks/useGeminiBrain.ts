@@ -115,7 +115,7 @@ const validateAndFixToolCall = (call: any): { valid: boolean; fixed?: any; error
         return {
           valid: false,
           error: 'Missing required field: text',
-          fixed: { ...args, text: 'Node baru' }
+          fixed: { ...args, text: 'New topic' }
         };
       }
       // ✅ FIX: Match exactly what aiTools.ts defines

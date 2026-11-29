@@ -1,4 +1,5 @@
 import { useStore } from '../store';
+import { openAttendanceCard } from './classroomActions';
 import type { AgentAction } from '../types';
 import { getBoardLayoutContext, layoutCardActions } from '../utils/boardLayout';
 import { asciiDigits, isCompoundCommand, normalizeCommandNumbers, normalizeIndicText } from '../utils/indicNormalize';
@@ -264,13 +265,7 @@ export function handleBoardVoiceCommand(transcript: string, canvas: any, voice: 
   }
 
   if (/^(?:open (?:the )?attendance|attendance kholo|take attendance)$/.test(command)) {
-    if (!Object.values(state.domElements).some(element => element.componentType === 'ATTENDANCE')) {
-      state.addAction({ id: crypto.randomUUID(), type: 'RENDER_HTML', status: 'PENDING', payload: {
-        html: '', componentType: 'ATTENDANCE', config: { title: 'Attendance', students: [] },
-        x: 0, y: 0, width: 440, height: 420,
-      } });
-      announce('Attendance added to the board.', voice);
-    } else announce('An attendance card is already on the board.', voice);
+    announce(openAttendanceCard() ? 'Attendance opened.' : 'Attendance added to the board.', voice);
     return true;
   }
 

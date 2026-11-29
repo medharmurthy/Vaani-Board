@@ -1,3 +1,4 @@
+import { classroomTools } from './ClassroomToolMenu';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -5,8 +6,7 @@ import {
   PaintBucket, ImageIcon, MoreHorizontal, Undo2, Redo2, Trash2,
   ChevronRight, Star, Diamond, Heart, MessageSquare,
   Minus, Circle, Triangle, Pentagon, Hexagon,
-  Calculator, Clock, FileText, HelpCircle, Activity,
-  FlaskConical, Users, CheckSquare, Bold, Dices, Trophy, FunctionSquare
+  Bold
 } from 'lucide-react';
 import { useStore } from '../store';
 import { CreatorTool, FontFamily } from '../types';
@@ -39,20 +39,6 @@ const ALL_SHAPES: { tool: CreatorTool; icon: any; label: string; tKey: string }[
   { tool: 'PENTAGON',     icon: Pentagon,      label: 'Pentagon', tKey: 'shape_PENTAGON' },
   { tool: 'POLYGON',      icon: Hexagon,       label: 'Hexagon', tKey: 'shape_POLYGON' },
   { tool: 'SPEECH_BUBBLE',icon: MessageSquare, label: 'Speech bubble', tKey: 'shape_SPEECH_BUBBLE' },
-];
-
-const APPS = [
-  { label: 'Calculator', icon: Calculator,  key: 'toggleCalculator' as const, tKey: 'app_Calculator' },
-  { label: 'Timer',      icon: Clock,       key: 'toggleTimer' as const, tKey: 'app_Timer' },
-  { label: 'Notes',      icon: FileText,    key: 'toggleNotes' as const, tKey: 'app_Notes' },
-  { label: 'AI quiz',    icon: HelpCircle,  key: 'toggleQuiz' as const, tKey: 'app_Quiz' },
-  { label: 'Conversion', icon: Activity,    key: 'toggleUnitConverter' as const, tKey: 'app_Conversion' },
-  { label: 'Periodic table', icon: FlaskConical,key: 'togglePeriodicTable' as const, tKey: 'app_Periodic' },
-  { label: 'Attendance', icon: Users,       key: 'toggleAttendance' as const, tKey: 'app_Attendance' },
-  { label: 'To-Do',      icon: CheckSquare, key: 'toggleTodoList' as const, tKey: 'app_Todo' },
-  { label: 'Random picker', icon: Dices,    key: 'toggleSpinWheel' as const, tKey: 'app_SpinWheel' },
-  { label: 'Scoreboard', icon: Trophy,      key: 'toggleScoreboard' as const, tKey: 'app_Scoreboard' },
-  { label: 'Math graph', icon: FunctionSquare, key: 'toggleMathGraph' as const, tKey: 'app_MathGraph' },
 ];
 
 type PanelId = 'draw' | 'shapes' | 'text' | 'apps';
@@ -118,9 +104,7 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
     brushColor, setBrushColor, brushWidth, setBrushWidth,
     isShapeFilled, setShapeFilled,
     fontFamily, setFontFamily, fontSize, setFontSize,
-    toggleCalculator, toggleTimer, toggleNotes, toggleQuiz,
-    toggleUnitConverter, togglePeriodicTable, toggleAttendance, toggleTodoList,
-    toggleSpinWheel, toggleScoreboard, toggleMathGraph,
+    isThinking, isActing, actionQueue,
   } = useStore();
 
   const [openPanel, setOpenPanel] = useState<PanelId | null>(null);
@@ -130,11 +114,7 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
   const activeShape = ALL_SHAPES.find(s => s.tool === activeTool);
   const ShapeIcon = activeShape?.icon ?? Square;
 
-  const appActions: Record<string, () => void> = {
-    toggleCalculator, toggleTimer, toggleNotes, toggleQuiz,
-    toggleUnitConverter, togglePeriodicTable, toggleAttendance, toggleTodoList,
-    toggleSpinWheel, toggleScoreboard, toggleMathGraph,
-  };
+  const toolsBusy = isThinking || isActing || actionQueue.length > 0;
 
   const isDrawingMode = activeTool === 'PENCIL' || activeTool === 'ERASER';
 
@@ -359,14 +339,15 @@ export const DrawingToolbar: React.FC<DrawingToolbarProps> = ({
           <Flyout open={openPanel === 'apps'} align="bottom">
             <div className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">{t('classToolsAndWidgets', 'Classroom tools & widgets')}</div>
             <div className="grid grid-cols-2 gap-1.5">
-              {APPS.map(app => (
+              {classroomTools.map(app => (
                 <button
-                  key={app.key}
-                  onClick={() => { appActions[app.key](); close(); }}
+                  key={app.label}
+                  disabled={toolsBusy}
+                  onClick={() => { app.launch(); close(); }}
                   className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-colors text-[10px] font-bold touch-manipulation"
                 >
                   <app.icon size={16} />
-                  {t(app.tKey, app.label)}
+                  {app.label}
                 </button>
               ))}
             </div>

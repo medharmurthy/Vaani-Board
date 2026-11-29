@@ -268,7 +268,7 @@ export const SmartboardDock: React.FC = () => {
                 ? 'bg-[#1550aa] text-white border-[#1550aa] ring-2 ring-[#ffcc00]'
                 : 'bg-[#ffcc00] text-[#0a1a3a] hover:bg-[#ffd633] border-[#ffcc00]'
             }`}
-            title="Asisten AI Suara (Bicara atau Buka Asisten)"
+            title="Open classroom assistant"
           >
             {store.isThinking ? (
               <Sparkles size={24} className="animate-spin text-[#1550aa]" />

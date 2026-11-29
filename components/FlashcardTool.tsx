@@ -7,14 +7,36 @@ interface FlashcardToolProps {
     front?: string;
     back?: string;
   };
+  onEdit?: (config: { front: string; back: string }) => void;
 }
 
-export const FlashcardTool: React.FC<FlashcardToolProps> = ({ config }) => {
+export const FlashcardTool: React.FC<FlashcardToolProps> = ({ config, onEdit }) => {
   const [isFlipped, setIsFlipped] = useState(false);
 
-  return (
-    <div 
-      className="w-full h-full p-6 bg-slate-50 flex items-center justify-center cursor-pointer select-none"
+  const [editing, setEditing] = useState(false);
+  const [front, setFront] = useState('');
+  const [back, setBack] = useState('');
+  const showEditor = onEdit && (editing || (!config.front && !config.back));
+  if (showEditor) return <form className="space-y-3 p-4" onSubmit={event => {
+    event.preventDefault();
+    if (!front.trim() || !back.trim()) return;
+    onEdit({ front: front.trim(), back: back.trim() });
+    setEditing(false);
+  }}>
+    <label className="block">Question<input required className="block w-full rounded border p-2" value={front} maxLength={240} onChange={event => setFront(event.target.value)} /></label>
+    <label className="block">Answer<input required className="block w-full rounded border p-2" value={back} maxLength={500} onChange={event => setBack(event.target.value)} /></label>
+    <button type="submit" className="min-h-11 rounded-lg bg-blue-700 px-3 text-white">Save flashcard</button>
+    {editing && <button type="button" className="ml-2 min-h-11 px-3" onClick={() => setEditing(false)}>Cancel</button>}
+  </form>;
+
+  return <div className="flex h-full flex-col">
+    {onEdit && <button type="button" className="self-end min-h-10 px-3 text-sm" onClick={() => {
+      setFront(config.front || '');
+      setBack(config.back || '');
+      setEditing(true);
+    }}>Edit flashcard</button>}
+    <button type="button" aria-label={isFlipped ? 'Show flashcard question' : 'Show flashcard answer'}
+      className="w-full flex-1 min-h-0 p-6 bg-slate-50 flex items-center justify-center cursor-pointer select-none"
       onClick={() => setIsFlipped(!isFlipped)}
       style={{ perspective: '1000px' }}
     >
@@ -50,6 +72,6 @@ export const FlashcardTool: React.FC<FlashcardToolProps> = ({ config }) => {
           </p>
         </div>
       </motion.div>
-    </div>
-  );
+    </button>
+  </div>;
 };
