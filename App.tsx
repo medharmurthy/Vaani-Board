@@ -765,7 +765,7 @@ const App: React.FC = () => {
                       </div>
                     )}
 
-                    <p className="mb-2 text-xs text-slate-600">Using Wispr Flow on your device? Dictate into the command field with your Flow shortcut, then press Enter.</p>
+                    <p className="mb-2 text-xs text-slate-600">Speak into the built in microphone to transcribe commands locally.</p>
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
