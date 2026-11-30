@@ -479,7 +479,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
             <input
               ref={projectFileInputRef}
               type="file"
-              accept=".json,.vaani,.trido"
+              accept=".json,.vaani"
               className="hidden"
               onChange={handleProjectFileChange}
             />

@@ -296,12 +296,12 @@ const getInitialSelectedVertexModel = (): string => {
 };
 
 function readBoardPreference(key: string) {
-  return localStorage.getItem(`vaani_${key}`) ?? localStorage.getItem(`trido_${key}`);
+  return localStorage.getItem(`vaani_${key}`);
 }
 
 const getInitialLanguage = (): SupportedLanguage => {
   if (typeof window === 'undefined') return 'en';
-  const saved = localStorage.getItem('vaani_board_language') || localStorage.getItem('vaani_language') || localStorage.getItem('trido_language');
+  const saved = localStorage.getItem('vaani_board_language') || localStorage.getItem('vaani_language');
   const validLanguages = ['hi', 'en', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'od', 'pa'];
   return validLanguages.includes(saved) ? saved as SupportedLanguage : 'en';
 };

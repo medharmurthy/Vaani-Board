@@ -14,13 +14,10 @@ describe('Vaani Board Model Specialization & Multilingual Verification', () => {
     const gemmaContent = fs.readFileSync(gemmaPath, 'utf8');
     const flagshipContent = fs.readFileSync(flagshipPath, 'utf8');
 
-    // Both models must strictly identify as Vaani Board created by Ardellio Satria Anindito
-    expect(gemmaContent).toContain('Vaani Board');
-    expect(gemmaContent).toContain('Ardellio Satria Anindito');
+    expect(gemmaContent).toContain('SYSTEM """You are Vaani Board,');
     expect(gemmaContent).toContain('Gemma 4 E2B');
 
-    expect(flagshipContent).toContain('Vaani Board');
-    expect(flagshipContent).toContain('Ardellio Satria Anindito');
+    expect(flagshipContent).toContain('SYSTEM """You are Vaani Board,');
     expect(flagshipContent).toContain('MULTILINGUAL');
     expect(flagshipContent).toContain('MULTI-TASK AGENTIC ORCHESTRATION');
   });

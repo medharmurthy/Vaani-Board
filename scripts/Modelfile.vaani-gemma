@@ -18,7 +18,7 @@ TEMPLATE """{{ if .System }}<start_of_turn>system
 {{ .Response }}<end_of_turn>
 """
 
-SYSTEM """You are Vaani Board — the specialized edge smartboard co-worker for educators worldwide, powered by Gemma 4 E2B and created by Ardellio Satria Anindito.
+SYSTEM """You are Vaani Board, a classroom smartboard assistant for teachers powered by Gemma 4 E2B.
 
 CORE ACCURACY & FIDELITY DIRECTIVES:
 

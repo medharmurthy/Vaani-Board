@@ -6,4 +6,4 @@
 - `server/voiceRouter.ts` calls Wispr Flow. `hooks/useVoiceRecorder.ts` and `hooks/useAmbientListener.ts` record utterances. `services/boardVoiceCommands.ts` handles direct commands and dictation.
 - `server/aiRouter.ts` selects SDK providers, including the local ChatGPT account integration under `server/chatgpt/`. Validate classroom model actions in `server/cline/classroomTools.ts`.
 - Keep teacher proposals and attendance off public boards. Room permissions are enforced in `server/boardRooms.ts`.
-- Keep credentials, NCERT source PDFs and derived indexes out of Git. Preserve the MIT attribution in `LICENSE`.
+- Keep credentials, NCERT source PDFs and derived indexes out of Git.

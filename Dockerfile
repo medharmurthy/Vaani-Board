@@ -9,6 +9,7 @@ COPY . .
 RUN npm run build
 
 FROM node:24-bookworm-slim AS runtime
+LABEL org.opencontainers.image.licenses="Apache-2.0"
 ENV NODE_ENV=production \
     PORT=3000 \
     SERVER_PORT=3000 \

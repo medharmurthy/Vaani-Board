@@ -44,6 +44,11 @@ jobs:
           curl -fsS http://localhost:3000/ | grep -q "<title>Vaani Board"
           curl -fsS http://localhost:3000/api/ai/status
 
+      - name: Check license in the runtime image
+        run: |
+          docker compose exec -T app cat /app/LICENSE | cmp - LICENSE
+          test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' vaani-board:latest)" = Apache-2.0
+
       - name: Show logs
         if: always()
         run: docker compose logs

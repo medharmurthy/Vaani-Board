@@ -215,4 +215,4 @@ Remove-Item Env:NODE_ENV
 
 Stop the dev server before starting production on the same port. The production build provides the installable PWA.
 
-MIT-licensed. See [LICENSE](LICENSE) for attribution.
+Vaani Board is licensed under the [Apache License 2.0](LICENSE).

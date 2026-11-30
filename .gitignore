@@ -31,7 +31,6 @@ release-zip
 rooms_persistence.json
 data/
 *.telemetry.json
-trido_telemetry.json
 
 # Local machine artifacts
 lint_output.txt
