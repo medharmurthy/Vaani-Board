@@ -61,11 +61,14 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/voice/status', { signal: controller.signal })
+    const checkVoice = () => fetch('/api/voice/status', { signal: controller.signal })
       .then(response => response.ok ? response.json() : null)
       .then(result => { if (!controller.signal.aborted) setVoiceConfigured(result?.configured === true); })
-      .catch(() => {});
-    return () => controller.abort();
+      .catch(() => { if (!controller.signal.aborted) setVoiceConfigured(false); });
+    void checkVoice();
+    const interval = setInterval(checkVoice, 5000);
+    window.addEventListener('focus', checkVoice);
+    return () => { controller.abort(); clearInterval(interval); window.removeEventListener('focus', checkVoice); };
   }, []);
 
   const receiveTranscript = useCallback(({ text }: VoiceTranscript) => {
@@ -308,7 +311,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
                     <div className="flex min-w-0 flex-col" role="status" aria-live="polite">
                       <span className="truncate text-xs font-bold text-slate-800 sm:text-sm">
                         {status === 'requesting' ? 'Waiting for microphone…'
-                          : isTranscribing ? 'Transcribing locally…'
+                          : isTranscribing ? 'Transcribing with IndicConformer…'
                           : isListening ? 'Recording…'
                           : isAmbientActive ? 'Hands-free listening'
                           : isThinking ? 'Working…'
