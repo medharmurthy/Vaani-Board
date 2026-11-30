@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sounds } from '../utils/sounds';
 import { MIN_VOICE_SECONDS } from '../utils/voiceAudio';
-import { monitorAudio, recordAudio, transcribeAudio, VoiceTranscriptionError, type VoiceTranscript } from '../services/voiceTranscription';
+import { monitorAudio, recordAudio, speechLanguageCode, transcribeAudio, VoiceTranscriptionError, type VoiceTranscript } from '../services/voiceTranscription';
 import { useStore } from '../store';
 import { askToSpeakAgain, stopSpeaking } from '../services/speechService';
 
@@ -58,7 +58,7 @@ export function useVoiceRecorder(
   const submit = useCallback(async (blob: Blob, session: RecordingSession) => {
     try {
       const state = useStore.getState();
-      const transcript = await transcribeAudio(blob, state.boardLanguage, state.voiceMode, session.controller.signal);
+      const transcript = await transcribeAudio(blob, speechLanguageCode(state.voiceConfig.language), state.voiceMode, session.controller.signal);
       if (transcript && current.current === session) callbacks.current.onTranscript(transcript);
     } catch (error) {
       if (current.current === session) {

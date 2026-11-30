@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { monitorAudio, recordAudio, transcribeAudio, VoiceTranscriptionError, type VoiceTranscript } from '../services/voiceTranscription';
+import { monitorAudio, recordAudio, speechLanguageCode, transcribeAudio, VoiceTranscriptionError, type VoiceTranscript } from '../services/voiceTranscription';
 import { toast } from '../utils/toast';
 import { sounds } from '../utils/sounds';
 import { matchReflex } from '../utils/reflexGrammar';
@@ -93,7 +93,7 @@ export function useAmbientListener(onTranscript: (transcript: VoiceTranscript) =
           try {
             const state = useStore.getState();
             const transcript = await transcribeAudio(new Blob(chunks, { type: clip.mimeType }),
-              state.boardLanguage, state.voiceMode, session.controller.signal, {
+              speechLanguageCode(state.voiceConfig.language), state.voiceMode, session.controller.signal, {
                 startSeconds: Math.max(0, (firstSpeechAt - clipStartedAt - 250) / 1000),
                 endSeconds: (lastSpeechAt - clipStartedAt + 300) / 1000,
               });
