@@ -93,10 +93,10 @@ export function useAmbientListener(onTranscript: (transcript: VoiceTranscript) =
           try {
             const state = useStore.getState();
             const transcript = await transcribeAudio(new Blob(chunks, { type: clip.mimeType }),
-              speechLanguageCode(state.voiceConfig.language), state.voiceMode, session.controller.signal, {
+              speechLanguageCode(state.voiceConfig.language, state.voiceEngine), state.voiceMode, session.controller.signal, {
                 startSeconds: Math.max(0, (firstSpeechAt - clipStartedAt - 250) / 1000),
                 endSeconds: (lastSpeechAt - clipStartedAt + 300) / 1000,
-              });
+              }, state.voiceEngine);
             if (transcript && current.current === session && (!containsSynthesis || matchReflex(transcript.text)?.id === 'STOP_SPEAK')) {
               callback.current(transcript);
             }

@@ -4,7 +4,7 @@ Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can spe
 
 ## Features
 
-- Voice commands and dictation with local AI4Bharat IndicConformer speech recognition.
+- Voice commands and dictation with downloadable browser Whisper or a local AI4Bharat IndicConformer service.
 - Classroom tools including timers, quizzes, flashcards, attendance and math practice.
 - Lesson generation through a connected AI provider, local Ollama, or built-in classroom tools.
 - Live student board sharing, lesson history, and PNG, SVG and PDF export.
@@ -20,7 +20,10 @@ Install [Docker](https://docs.docker.com/get-docker/), clone the repository, and
 docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The board starts without a `.env` file or any API keys. AI lesson generation shows **AI unavailable** until a provider is configured, and the microphone shows that the local voice engine is unavailable. Typed commands and the local classroom tools still work.
+Open [http://localhost:3000](http://localhost:3000). The board starts without a `.env` file or API keys. Dismiss the setup card to use typed commands and local classroom tools. You can return to setup in **Settings**.
+
+- In **Settings → AI**, select **Google Gemini** or **Cline account credits** and use your own API key. It stays in the current tab until you reload or remove it. The board sends the key to its same-origin server when using that provider. Use a board you trust over HTTPS or localhost.
+- In **Settings → Voice**, choose **Download and use Whisper**. The first download needs internet access and browser storage. Whisper uses this device for microphone recordings and audio uploads. The downloaded model is reused after reloads on the same site while the browser retains its cache. Use HTTPS or localhost for microphone access.
 
 To enable more features, copy `.env.example` to `.env`, fill in the values you need, and run `docker compose up --build` again. Docker Compose reads `.env` automatically. A local [Ollama](https://ollama.com) server on the host is reached at `host.docker.internal:11434`.
 
@@ -81,7 +84,7 @@ Leave this terminal open. Visit [http://localhost:3000](http://localhost:3000) a
 
 ## 2. Optional microphone setup
 
-The built-in mic uses the local **AI4Bharat IndicConformer** service. Choose a supported spoken language in **Settings → Voice**. The app offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. English is available for typed commands and lesson content. The spoken language and the lesson language are separate settings.
+For the server-based option, choose **IndicConformer (board server)** in **Settings → Voice**. This model offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. Browser Whisper offers English speech and the same listed Indian languages except Odia. The spoken language and the lesson language are separate settings.
 
 Use **64-bit Python 3.11 or 3.12**. Open a second terminal for the voice service. The commands use the virtual environment's executables directly, so activation is optional.
 
@@ -189,7 +192,7 @@ Run `npm run ingest:syllabus` to build the local index for NCERT Class 9 *Explor
 
 Choose **Share** to create a live student link. Students can follow the teacher's board and answer published quizzes. The student browser needs network access to the Vaani Board server. For internet-facing deployments, use HTTPS and restrict AI and voice routes to authorised teachers.
 
-Lessons save to IndexedDB and can be reopened from History. The production build creates the installable PWA and caches board work for offline use. Live sharing needs a connection; voice transcription needs the local IndicConformer service running.
+Lessons save to IndexedDB and can be reopened from History. The production build creates the installable PWA and caches board work for offline use. Live sharing needs a connection. Browser Whisper can transcribe on the device after download. The IndicConformer option needs its local service running.
 
 ## Development and production
 

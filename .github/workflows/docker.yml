@@ -49,6 +49,32 @@ jobs:
           docker compose exec -T app cat /app/LICENSE | cmp - LICENSE
           test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' vaani-board:latest)" = Apache-2.0
 
+      - name: Check browser AI setup and Whisper assets
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const placeholder = 'docker-test-placeholder-not-a-real-key';
+          const status = async (key) => {
+            const response = await fetch('http://localhost:3000/api/ai/status', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Vaani-Api-Key': key } : {}) },
+              body: JSON.stringify({ aiPreference: 'gemini' }),
+            });
+            assert.equal(response.status, 200);
+            const result = await response.text();
+            assert(!result.includes(placeholder));
+            return JSON.parse(result);
+          };
+          assert.equal((await status(placeholder)).reason, 'configured_not_probed');
+          assert.equal((await status()).reason, 'missing_key');
+          const sw = await (await fetch('http://localhost:3000/sw.js')).text();
+          const worker = sw.match(/assets\/whisper\.worker-[\w-]+\.js/)?.[0];
+          assert(worker, 'Whisper worker should be in the offline app assets');
+          const response = await fetch(`http://localhost:3000/${worker}`);
+          assert.equal(response.status, 200);
+          assert.match(response.headers.get('content-type') || '', /javascript/);
+          JS
+
       - name: Show logs
         if: always()
         run: docker compose logs

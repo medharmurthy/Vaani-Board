@@ -5,7 +5,7 @@ import { createClassroomTools, type ClassroomContext } from './classroomTools';
 import { getLanguageProfile } from '../../utils/languages';
 import { classifyClassroomError, recordClassroomHealth } from './runtimeHealth';
 
-export async function generateAgentActionsCline(req: any, model?: AgentModel) {
+export async function generateAgentActionsCline(req: any, model?: AgentModel, resolvedProvider?: ReturnType<typeof resolveProvider>) {
   // Never expose student rosters, generated application scripts, or attachment data URLs to the model.
   const isAttendance = (el: any) => ['ATTENDANCE', 'PRESENSI'].includes(el?.componentType);
   const rosterPresent=Object.values(req.domElements || {}).some(isAttendance);
@@ -15,7 +15,7 @@ export async function generateAgentActionsCline(req: any, model?: AgentModel) {
   const ctx: ClassroomContext = {req,calls:[],proposals:[],citations:[],grounded:false,
     requiresGrounding:!!req.activeChapter || /chapter|exercise|syllabus|ncert|textbook|abhyas|kitaab|अध्याय|अभ्यास/.test(req.prompt.toLowerCase()),
     proposalOnly:/student|doubt|bachch?e.*(?:sawaal|sawal)|puch raha|छात्र|सवाल|शंका|help me explain|example do/i.test(req.prompt)};
-  const provider = model ? {providerId:'test',modelId:'test'} : resolveProvider(req);
+  const provider = model ? {providerId:'test',modelId:'test'} : resolvedProvider ?? resolveProvider(req);
   const tools = createClassroomTools(ctx);
   const policy = `You are Vaani Board, a teacher-controlled Indian classroom assistant. Use only provided tools. Never run shell commands or fetch the web.
 Teacher input may be Hindi, Roman Hindi/Hinglish, English, or an Indian language. Reply in ${getLanguageProfile(req.boardLanguage || req.lang).name}.

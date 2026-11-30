@@ -7,16 +7,16 @@ export const providerRequestSchema = z.object({
   selectedGeminiModel:z.string().max(200).optional(),selectedVertexModel:z.string().max(200).optional(),selectedOllamaModel:z.string().max(200).optional(),
 });
 export interface ProviderInput { aiPreference?: AiPreference; ollamaBaseUrl?: string; selectedGeminiModel?: string; selectedVertexModel?: string; selectedOllamaModel?: string }
-export function resolveProvider(input: ProviderInput) {
+export function resolveProvider(input: ProviderInput, browserApiKey?: string) {
   const explicit = input.aiPreference && input.aiPreference !== 'auto' ? input.aiPreference : process.env.CLINE_PROVIDER || process.env.AI_MODE || 'auto';
   const configured = ['auto', 'sarvam'].includes(explicit) ? (process.env.CLINE_API_KEY ? 'cline' : process.env.GEMINI_API_KEY ? 'gemini' : process.env.GOOGLE_CLOUD_PROJECT || process.env.VERTEX_PROJECT_ID ? 'vertex' : 'ollama') : explicit;
   if (configured === 'cline') {
-    const apiKey = process.env.CLINE_API_KEY;
+    const apiKey = (input.aiPreference === 'cline' ? browserApiKey : undefined) || process.env.CLINE_API_KEY;
     if (!apiKey) throw Object.assign(new Error('Set CLINE_API_KEY in the server .env. Never store it in a classroom browser.'), { code: 'missing_key' });
     return { providerId: 'cline', modelId: process.env.CLINE_MODEL || `google/${CONFIG.ai.gemini.model}`, apiKey };
   }
   if (configured === 'gemini') {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (input.aiPreference === 'gemini' ? browserApiKey : undefined) || process.env.GEMINI_API_KEY;
     if (!apiKey) throw Object.assign(new Error('Set GEMINI_API_KEY in the server .env.'), { code: 'missing_key' });
     return { providerId: 'gemini', modelId: process.env.GEMINI_MODEL || input.selectedGeminiModel || CONFIG.ai.gemini.model, apiKey };
   }

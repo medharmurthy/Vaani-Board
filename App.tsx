@@ -11,6 +11,7 @@ import { ToolOverlay } from './components/ToolOverlay';
 import { AssistiveDock } from './components/AssistiveDock';
 import { HistoryView } from './components/HistoryView';
 import { SettingsView } from './components/SettingsView';
+import { BoardSetup } from './components/BoardSetup';
 import { QuickGuideModal } from './components/QuickGuideModal';
 import { GsapInteractionEffects } from './components/GsapInteractionEffects';
 import { SaveMenu } from './components/SaveMenu';
@@ -47,7 +48,10 @@ const App: React.FC = () => {
   const [canvasReady, setReady] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(() => new URLSearchParams(window.location.search).has('chatgpt'));
+  const [settingsTab, setSettingsTab] = useState<'ai' | 'voice' | null>(() =>
+    new URLSearchParams(window.location.search).has('chatgpt') ? 'ai' : null);
+  const isSettingsOpen = settingsTab !== null;
+  const [setupDismissed, setSetupDismissed] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -256,6 +260,8 @@ const App: React.FC = () => {
   };
 
   const statusConfig = getStatusConfig();
+  const aiConfigured = aiStatus.online || aiStatus.reason === 'configured_not_probed' ||
+    (['gemini', 'cline', 'vertex'].includes(aiStatus.mode) && aiStatus.reason !== 'invalid_key');
 
   const handleCanvasReady = (ref: any) => {
     canvasRef.current = ref.current;
@@ -324,7 +330,7 @@ const App: React.FC = () => {
 
             {/* Center Section: Mode Indicator (In-flow flex child, NEVER overlaps with buttons) */}
             <div className="hidden md:flex flex-1 items-center justify-center px-2 min-w-0 pointer-events-auto">
-              <AiStatusBadge status={statusConfig} onPullModel={pullOllamaModel} onClick={() => setIsSettingsOpen(true)} />
+              <AiStatusBadge status={statusConfig} onPullModel={pullOllamaModel} onClick={() => setSettingsTab('ai')} />
             </div>
 
             {/* Right Section: Actions */}
@@ -432,7 +438,7 @@ const App: React.FC = () => {
                         active={!isHistoryOpen && !isSettingsOpen && !isExportOpen}
                         onClick={() => {
                           if (isHistoryOpen) toggleHistory();
-                          setIsSettingsOpen(false);
+                          setSettingsTab(null);
                           setIsExportOpen(false);
                         }}
                       />
@@ -444,7 +450,7 @@ const App: React.FC = () => {
                         active={isHistoryOpen}
                         onClick={() => {
                           toggleHistory();
-                          setIsSettingsOpen(false);
+                          setSettingsTab(null);
                           setIsExportOpen(false);
                         }}
                       />
@@ -457,7 +463,7 @@ const App: React.FC = () => {
                         onClick={() => {
                           setIsExportOpen(true);
                           if (isHistoryOpen) toggleHistory();
-                          setIsSettingsOpen(false);
+                          setSettingsTab(null);
                         }}
                       />
 
@@ -467,7 +473,7 @@ const App: React.FC = () => {
                         label={t('settings', 'Settings')}
                         active={isSettingsOpen}
                         onClick={() => {
-                          setIsSettingsOpen(v => !v);
+                          setSettingsTab(tab => tab ? null : 'ai');
                           if (isHistoryOpen) toggleHistory();
                           setIsExportOpen(false);
                           setIsGuideOpen(false);
@@ -482,7 +488,7 @@ const App: React.FC = () => {
                         onClick={() => {
                           setIsGuideOpen(true);
                           if (isHistoryOpen) toggleHistory();
-                          setIsSettingsOpen(false);
+                          setSettingsTab(null);
                           setIsExportOpen(false);
                         }}
                       />
@@ -601,7 +607,7 @@ const App: React.FC = () => {
 
                {/* UI Overlay for Toolbar/Controls (mapped in ChatInterface) */}
                {canvasRef.current && (
-                 <ChatInterface canvasRef={canvasRef} />
+                 <ChatInterface canvasRef={canvasRef} onOpenVoiceSettings={() => setSettingsTab('voice')} />
                )}
 
                <AnimatePresence>
@@ -612,9 +618,12 @@ const App: React.FC = () => {
 
                <AnimatePresence>
                  {isSettingsOpen && (
-                   <SettingsView onClose={() => setIsSettingsOpen(false)} />
+                   <SettingsView key={settingsTab} initialTab={settingsTab ?? 'ai'} onClose={() => setSettingsTab(null)} />
                  )}
                </AnimatePresence>
+               {aiStatus.checkedAt && !aiConfigured && !setupDismissed && !isSettingsOpen && (
+                 <BoardSetup color={statusConfig.color} onConfigure={setSettingsTab} onDismiss={() => setSetupDismissed(true)} />
+               )}
 
                {/* Loading State */}
                <AnimatePresence>

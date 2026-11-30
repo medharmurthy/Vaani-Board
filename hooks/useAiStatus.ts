@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { CONFIG } from '../constants';
 import { useStore } from '../store';
+import { aiRequestHeaders, useBrowserAiKeys } from '../services/browserAiKeys';
 
 export interface AiStatus {
   mode: 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'unavailable';
@@ -17,6 +18,8 @@ export interface AiStatus {
 
 export const useAiStatus = () => {
   const { aiPreference, ollamaBaseUrl, selectedOllamaModel, selectedVertexModel, selectedGeminiModel } = useStore();
+  const browserKey = useBrowserAiKeys(state =>
+    aiPreference === 'gemini' || aiPreference === 'cline' ? state.keys[aiPreference] : undefined);
   const [status, setStatus] = useState<AiStatus>({
     mode: 'unavailable',
     model: '',
@@ -32,7 +35,8 @@ export const useAiStatus = () => {
         const apiUrl = (import.meta as any).env.VITE_API_URL || '';
         const res = await fetch(`${apiUrl}/api/ai/status`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+          headers: aiRequestHeaders(`${apiUrl}/api/ai/status`, aiPreference),
           body: JSON.stringify({ aiPreference, ollamaBaseUrl, selectedOllamaModel, selectedVertexModel, selectedGeminiModel })
         });
 
@@ -59,7 +63,7 @@ export const useAiStatus = () => {
       window.removeEventListener('offline', fetchStatus);
       window.removeEventListener('vaani:ai-health-changed', fetchStatus);
     };
-  }, [aiPreference, selectedOllamaModel, selectedGeminiModel, selectedVertexModel, ollamaBaseUrl]);
+  }, [aiPreference, selectedOllamaModel, selectedGeminiModel, selectedVertexModel, ollamaBaseUrl, browserKey]);
 
   return status;
 };

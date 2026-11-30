@@ -1,6 +1,7 @@
 import { CanvasObjectData } from "../types";
 import { useStore } from "../store";
 import { CONFIG } from "../constants";
+import { aiRequestHeaders } from "./browserAiKeys";
 
 export interface ViewportBounds {
   width: number;
@@ -151,7 +152,7 @@ export const generateAgentActions = async (
   return requestJson<any>(`${apiUrl}/api/ai/generate`, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers: aiRequestHeaders(`${apiUrl}/api/ai/generate`, aiPreference),
     body: JSON.stringify({
       prompt,
       canvasImageBase64,
@@ -183,7 +184,7 @@ export const generateToolContent = async (toolId: string, prompt: string): Promi
   const apiUrl = (import.meta as any).env.VITE_API_URL || '';
   const data = await requestJson<{ result: any }>(`${apiUrl}/api/ai/tool-content`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: aiRequestHeaders(`${apiUrl}/api/ai/tool-content`, aiPreference),
     body: JSON.stringify({ toolId, prompt, aiPreference, ollamaBaseUrl, selectedGeminiModel, selectedOllamaModel, selectedVertexModel })
   });
 

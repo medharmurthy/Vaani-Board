@@ -58,7 +58,8 @@ export function useVoiceRecorder(
   const submit = useCallback(async (blob: Blob, session: RecordingSession) => {
     try {
       const state = useStore.getState();
-      const transcript = await transcribeAudio(blob, speechLanguageCode(state.voiceConfig.language), state.voiceMode, session.controller.signal);
+      const transcript = await transcribeAudio(blob, speechLanguageCode(state.voiceConfig.language, state.voiceEngine),
+        state.voiceMode, session.controller.signal, undefined, state.voiceEngine);
       if (transcript && current.current === session) callbacks.current.onTranscript(transcript);
     } catch (error) {
       if (current.current === session) {

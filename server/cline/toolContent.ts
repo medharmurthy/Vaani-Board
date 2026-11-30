@@ -11,8 +11,8 @@ const quiz = z.object({title:z.string().max(200),questions:z.array(z.discriminat
 ])).min(1).max(20)});
 
 /** Legacy content helpers use the same selected billing provider, never hidden Google fallback. */
-export async function generateToolContentCline(input: ProviderInput & {toolId:'mindmap'|'quiz'|'summary';prompt:string}, model?:AgentModel) {
-  const provider = model ? undefined : resolveProvider(input);
+export async function generateToolContentCline(input: ProviderInput & {toolId:'mindmap'|'quiz'|'summary';prompt:string}, model?:AgentModel, resolvedProvider?: ReturnType<typeof resolveProvider>) {
+  const provider = model ? undefined : resolvedProvider ?? resolveProvider(input);
   const schema = input.toolId === 'mindmap' ? mindmap : input.toolId === 'quiz' ? quiz : z.object({markdown:z.string().min(1).max(30000)});
   let content: any;
   const tool=createTool({name:'submit_content',description:'Return the requested structured teaching content.',inputSchema:schema,

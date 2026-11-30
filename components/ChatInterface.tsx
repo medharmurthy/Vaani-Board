@@ -7,6 +7,7 @@ import { useAiStatus } from '../hooks/useAiStatus';
 import { useAmbientListener } from '../hooks/useAmbientListener';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import type { VoiceTranscript } from '../services/voiceTranscription';
+import { checkWhisperDownload, useWhisper } from '../services/whisper';
 import { AudioVisualizer } from './AudioVisualizer';
 import { FileUploadButton } from './FileUploadButton';
 import { AttachedDocumentBadge } from './AttachedDocumentBadge';
@@ -14,9 +15,10 @@ import { DrawingToolbar } from './DrawingToolbar';
 
 interface ChatInterfaceProps {
   canvasRef: React.MutableRefObject<any>;
+  onOpenVoiceSettings: () => void;
 }
 
-export const ChatInterface: React.FC<ChatInterfaceProps> = ({ canvasRef }) => {
+export const ChatInterface: React.FC<ChatInterfaceProps> = ({ canvasRef, onOpenVoiceSettings }) => {
   const isViewer = useStore(state => state.isViewerUrl);
   if (isViewer) {
     return (
@@ -29,10 +31,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ canvasRef }) => {
       </div>
     );
   }
-  return <TeacherBoardControls canvasRef={canvasRef} />;
+  return <TeacherBoardControls canvasRef={canvasRef} onOpenVoiceSettings={onOpenVoiceSettings} />;
 };
 
-function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
+function TeacherBoardControls({ canvasRef, onOpenVoiceSettings }: ChatInterfaceProps) {
   const isThinking = useStore(state => state.isThinking);
   const isActing = useStore(state => state.isActing);
   const actionQueue = useStore(state => state.actionQueue);
@@ -43,8 +45,11 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
   const redoCanvas = useStore(state => state.redoCanvas);
   const isAiDrawerOpen = useStore(state => state.isAiDrawerOpen);
   const transcribeMode = useStore(state => state.transcribeMode);
+  const voiceEngine = useStore(state => state.voiceEngine);
+  const whisperReady = useWhisper(state => state.state === 'ready');
 
-  const [voiceConfigured, setVoiceConfigured] = useState(false);
+  const [indicConfigured, setIndicConfigured] = useState(false);
+  const voiceConfigured = voiceEngine === 'whisper' ? whisperReady : indicConfigured;
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [readCaption, setReadCaption] = useState('');
   const audioUploadInputRef = useRef<HTMLInputElement>(null);
@@ -60,16 +65,21 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
   }, []);
 
   useEffect(() => {
+    void checkWhisperDownload();
+  }, []);
+
+  useEffect(() => {
+    if (voiceEngine !== 'indicconformer') return;
     const controller = new AbortController();
     const checkVoice = () => fetch('/api/voice/status', { signal: controller.signal })
       .then(response => response.ok ? response.json() : null)
-      .then(result => { if (!controller.signal.aborted) setVoiceConfigured(result?.configured === true); })
-      .catch(() => { if (!controller.signal.aborted) setVoiceConfigured(false); });
+      .then(result => { if (!controller.signal.aborted) setIndicConfigured(result?.configured === true); })
+      .catch(() => { if (!controller.signal.aborted) setIndicConfigured(false); });
     void checkVoice();
     const interval = setInterval(checkVoice, 5000);
     window.addEventListener('focus', checkVoice);
     return () => { controller.abort(); clearInterval(interval); window.removeEventListener('focus', checkVoice); };
-  }, []);
+  }, [voiceEngine]);
 
   const receiveTranscript = useCallback(({ text }: VoiceTranscript) => {
     const state = useStore.getState();
@@ -95,7 +105,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     : status === 'requesting' ? 'Cancel microphone request'
     : status === 'transcribing' ? 'Cancel transcription'
     : isBusy ? 'Cancel pending changes'
-    : !voiceConfigured ? 'Voice recognition is unavailable'
+    : !voiceConfigured ? 'Set up speech recognition'
     : transcribeMode === 'upload_audio' ? 'Upload recorded speech' : 'Record speech';
 
   const handleVoiceToggle = useCallback(() => {
@@ -103,12 +113,12 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
     if (status === 'transcribing') { cancel(); return; }
     const state = useStore.getState();
     if (state.isThinking || state.isActing || state.actionQueue.length) { state.abortTask(); return; }
-    if (!voiceConfigured) { openTypedInput(); return; }
+    if (!voiceConfigured) { onOpenVoiceSettings(); return; }
     stopAmbient();
     setVoiceNotice(null);
     if (state.transcribeMode === 'upload_audio') audioUploadInputRef.current?.click();
     else void start();
-  }, [status, finish, cancel, start, stopAmbient, voiceConfigured, openTypedInput]);
+  }, [status, finish, cancel, start, stopAmbient, voiceConfigured, onOpenVoiceSettings]);
 
   const toggleHandsFree = useCallback(() => {
     if (!voiceConfigured) { openTypedInput(); return; }
@@ -311,7 +321,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
                     <div className="flex min-w-0 flex-col" role="status" aria-live="polite">
                       <span className="truncate text-xs font-bold text-slate-800 sm:text-sm">
                         {status === 'requesting' ? 'Waiting for microphone…'
-                          : isTranscribing ? 'Transcribing with IndicConformer…'
+                          : isTranscribing ? `Transcribing with ${voiceEngine === 'whisper' ? 'Whisper' : 'IndicConformer'}…`
                           : isListening ? 'Recording…'
                           : isAmbientActive ? 'Hands-free listening'
                           : isThinking ? 'Working…'
@@ -320,7 +330,7 @@ function TeacherBoardControls({ canvasRef }: ChatInterfaceProps) {
                           : aiReadiness}
                       </span>
                       <span className="hidden truncate text-[11px] text-slate-500 sm:block">
-                        {!voiceConfigured ? 'Local voice engine unavailable' : showAudio ? 'Listening' : 'Speak or hold Space'}
+                        {!voiceConfigured ? 'Set up voice in Settings' : showAudio ? 'Listening' : 'Speak or hold Space'}
                       </span>
                     </div>
                  </div>

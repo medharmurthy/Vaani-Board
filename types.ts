@@ -21,6 +21,7 @@ export type CreatorTool = 'SELECT' | 'PENCIL' | 'ERASER' | 'TEXT' | 'RECTANGLE' 
 export type AiPreference = 'auto' | 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex';
 export type AiRuntimeMode = 'gemini' | 'ollama' | 'vertex' | 'unavailable';
 export type TranscribeMode = 'wispr' | 'upload_audio';
+export type VoiceEngine = 'indicconformer' | 'whisper';
 export type VoiceMode = 'command' | 'dictate';
 
 export type DocumentCategory = 'pdf' | 'document' | 'spreadsheet' | 'presentation' | 'text' | 'code' | 'image' | 'other';

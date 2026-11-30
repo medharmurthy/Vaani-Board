@@ -9,6 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
+      worker: { format: 'es' },
       server: {
         port: Number(env.SERVER_PORT || CONFIG.server.defaultPort),
         host: CONFIG.server.host,

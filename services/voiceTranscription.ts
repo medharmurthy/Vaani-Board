@@ -1,15 +1,16 @@
-import type { SupportedLanguage } from '../types';
+import type { SupportedLanguage, VoiceEngine } from '../types';
 import { LANGUAGE_PROFILES } from '../utils/languages';
 import { encodePcmWav, MAX_VOICE_SECONDS, MIN_VOICE_SECONDS, VOICE_SAMPLE_RATE } from '../utils/voiceAudio';
+import { transcribeWithWhisper } from './whisper';
 
 export interface VoiceTranscript {
   text: string;
   language: string | null;
 }
 
-export function speechLanguageCode(configuredLanguage: string): SupportedLanguage {
+export function speechLanguageCode(configuredLanguage: string, engine: VoiceEngine = 'indicconformer'): SupportedLanguage {
   const code = configuredLanguage.split('-')[0];
-  return code !== 'en' && Object.hasOwn(LANGUAGE_PROFILES, code) ? code as SupportedLanguage : 'hi';
+  return code !== (engine === 'whisper' ? 'od' : 'en') && Object.hasOwn(LANGUAGE_PROFILES, code) ? code as SupportedLanguage : 'hi';
 }
 
 export class VoiceTranscriptionError extends Error {
@@ -54,7 +55,7 @@ export function monitorAudio(stream: MediaStream, onSample: (rms: number, spectr
 
 interface AudioRange { startSeconds: number; endSeconds: number }
 
-async function toWav(blob: Blob, range?: AudioRange): Promise<Blob | null> {
+async function toSpeechSamples(blob: Blob, range?: AudioRange): Promise<Float32Array | null> {
   if (!blob.size) return null;
   if (blob.size > 12_000_000) throw new VoiceTranscriptionError('Choose an audio file under 12 MB.');
   const context = new AudioContext();
@@ -77,7 +78,7 @@ async function toWav(blob: Blob, range?: AudioRange): Promise<Blob | null> {
   source.connect(offline.destination);
   source.start(0, start);
   const rendered = await offline.startRendering();
-  return new Blob([encodePcmWav(rendered.getChannelData(0))], { type: 'audio/wav' });
+  return rendered.getChannelData(0);
 }
 
 function base64Of(blob: Blob): Promise<string> {
@@ -95,11 +96,17 @@ export async function transcribeAudio(
   mode: 'command' | 'dictate',
   signal?: AbortSignal,
   range?: AudioRange,
+  engine: VoiceEngine = 'indicconformer',
 ): Promise<VoiceTranscript | null> {
-  const wav = await toWav(blob, range);
-  if (!wav) return null;
+  const samples = await toSpeechSamples(blob, range);
+  if (!samples) return null;
   signal?.throwIfAborted();
-  const base64Audio = await base64Of(wav);
+  if (engine === 'whisper') {
+    const text = await transcribeWithWhisper(samples, language, signal);
+    if (!text) throw new VoiceTranscriptionError('No speech recognised. Speak again or type your command.', 'no_speech');
+    return { text, language };
+  }
+  const base64Audio = await base64Of(new Blob([encodePcmWav(samples)], { type: 'audio/wav' }));
   const response = await fetch('/api/voice/stt', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ base64Audio, language, mode }), signal,

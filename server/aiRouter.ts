@@ -4,27 +4,38 @@ import { CONFIG } from '../constants';
 import { SUPPORTED_LANGUAGES } from '../utils/languages';
 import { generateAgentActionsCline } from './cline/clineAdapter';
 import { resolveLocalClassroomCommand } from './cline/localClassroomCommands';
-import { resolveProvider, providerRequestSchema } from './cline/providers';
+import { resolveProvider, providerRequestSchema, type ProviderInput } from './cline/providers';
 import { classifyClassroomError, classroomRuntimeStatus } from './cline/runtimeHealth';
 import { generateToolContentCline } from './cline/toolContent';
 import { chatGptRouter, chatGptRuntimeStatus, generateChatGptContent, generateChatGptLesson, sendChatGptError } from './chatgpt/router';
 
 export const aiRouter = Router();
-async function classroomStatus(input:any) {
+async function classroomStatus(input: ProviderInput, browserApiKey?: string) {
   try {
-    const provider=resolveProvider(input);
+    const provider=resolveProvider(input, browserApiKey);
     if (provider.providerId === 'ollama') {
       const local=await probeOllama(provider.baseUrl,provider.modelId);
       return {mode:local.online&&local.hasRequiredModel?'ollama':'unavailable',model:provider.modelId,online:local.online&&local.hasRequiredModel,
         reason:local.online ? (local.hasRequiredModel ? 'ok' : 'model_missing') : 'local_unavailable',engine:'cline',localToolsAvailable:true,
         ollamaStatus:{online:local.online,hasModel:!!local.hasRequiredModel,models:local.models,activeModel:local.activeModel}};
     }
-    return classroomRuntimeStatus(input);
-  } catch {return classroomRuntimeStatus(input);}
+    return classroomRuntimeStatus(input, browserApiKey);
+  } catch {return classroomRuntimeStatus(input, browserApiKey);}
 }
 
 aiRouter.use(json({ limit: CONFIG.ai.request.bodyLimit }));
 aiRouter.use('/chatgpt', chatGptRouter);
+aiRouter.use(['/status', '/generate', '/tool-content'], (req, res, next) => {
+  const browserApiKey = req.get('X-Vaani-Api-Key');
+  if (browserApiKey !== undefined) {
+    res.set('Cache-Control', 'no-store');
+    if (!/^[!-~]{1,512}$/.test(browserApiKey) || browserApiKey.includes(',') ||
+      (req.body?.aiPreference !== 'gemini' && req.body?.aiPreference !== 'cline')) {
+      return res.status(400).json({ error: 'Choose Gemini or Cline and enter a valid API key.', code: 'invalid_key' });
+    }
+  }
+  next();
+});
 
 const getOllamaUrl = () => process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || CONFIG.ai.ollama.defaultBaseUrl;
 const getOllamaModel = () => process.env.OLLAMA_MODEL || CONFIG.ai.ollama.model;
@@ -151,7 +162,7 @@ aiRouter.post('/status', async (req, res) => {
   if (req.body?.aiPreference === 'chatgpt') return res.json(await chatGptRuntimeStatus(req));
   const parsed = providerRequestSchema.safeParse(req.body || {});
   if (!parsed.success) return res.status(400).json({ error: 'Invalid provider settings.' });
-  return res.json(await classroomStatus(parsed.data));
+  return res.json(await classroomStatus(parsed.data, req.get('X-Vaani-Api-Key')));
 });
 
 aiRouter.post('/generate', async (req, res) => {
@@ -169,9 +180,10 @@ aiRouter.post('/generate', async (req, res) => {
     const local = resolveLocalClassroomCommand(parsed.data);
     // Deterministic operations deliberately avoid model calls.
     const useChatGpt = parsed.data.aiPreference === 'chatgpt';
-    if (!local) providerId = useChatGpt ? 'chatgpt' : resolveProvider(parsed.data).providerId;
+    const provider = local || useChatGpt ? undefined : resolveProvider(parsed.data, req.get('X-Vaani-Api-Key'));
+    if (!local) providerId = useChatGpt ? 'chatgpt' : provider?.providerId;
     const result = local || (useChatGpt ? await generateChatGptLesson(req, parsed.data, controller.signal)
-      : await generateAgentActionsCline({...parsed.data,signal:controller.signal}));
+      : await generateAgentActionsCline({...parsed.data,signal:controller.signal}, undefined, provider));
     if (!res.writableEnded && !controller.signal.aborted) return res.json(result);
   } catch (error:any) {
     if (controller.signal.aborted) return;
@@ -190,8 +202,9 @@ aiRouter.post('/tool-content', async (req, res) => {
       providerId = 'chatgpt';
       return res.json(await generateChatGptContent(req, parsed.data));
     }
-    providerId = resolveProvider(parsed.data).providerId;
-    return res.json({result:await generateToolContentCline(parsed.data),engine:'cline',provider:providerId});
+    const provider = resolveProvider(parsed.data, req.get('X-Vaani-Api-Key'));
+    providerId = provider.providerId;
+    return res.json({result:await generateToolContentCline(parsed.data, undefined, provider),engine:'cline',provider:providerId});
   } catch (error) {
     if (providerId === 'chatgpt') return sendChatGptError(res, error);
     const {status,...failure}=classifyClassroomError(error,providerId);

@@ -6,7 +6,7 @@ import { saveSessionToDb, getSessionFromDb, deleteSessionFromDb, getAllSessionsF
 import { findMatchingMindmapNode } from './utils/mindmapLayout';
 import { clearRoomCredentials } from './utils/roomSharing';
 import { LANGUAGE_PROFILES } from './utils/languages';
-import type { Citation, ClassroomProposal, VoiceMode } from './types';
+import type { Citation, ClassroomProposal, VoiceEngine, VoiceMode } from './types';
 import type { PendingBoardCommand } from './services/boardVoiceCommands';
 
 interface AppStore extends AgentState {
@@ -120,6 +120,8 @@ interface AppStore extends AgentState {
   setTranscribeMode: (mode: TranscribeMode) => void;
   voiceConfig: VoiceConfig;
   setVoiceConfig: (config: Partial<VoiceConfig>) => void;
+  voiceEngine: VoiceEngine;
+  setVoiceEngine: (engine: VoiceEngine) => void;
   experimentalConfig: ExperimentalConfig;
   setExperimentalConfig: (config: Partial<ExperimentalConfig>) => void;
   chatInputText: string;
@@ -335,7 +337,8 @@ const getInitialVoiceConfig = (): VoiceConfig => {
       const parsed = JSON.parse(saved);
       // Hard enforce continuous manual recording (0) - eliminate legacy 10s cutoff
       const savedLanguage = String(parsed.language || '').split('-')[0];
-      const speechLanguage = savedLanguage !== 'en' && Object.hasOwn(LANGUAGE_PROFILES, savedLanguage)
+      const englishAllowed = readBoardPreference('voice_engine') === 'whisper';
+      const speechLanguage = (savedLanguage !== 'en' || englishAllowed) && Object.hasOwn(LANGUAGE_PROFILES, savedLanguage)
         ? savedLanguage as SupportedLanguage
         : getInitialLanguage() !== 'en' ? getInitialLanguage() : 'hi';
       return { ...defaultVoiceConfig, ...parsed, language: `${speechLanguage}-IN`, autoStopSeconds: 0 };
@@ -681,6 +684,15 @@ export const useStore = create<AppStore>((set, get) => ({
     set({ transcribeMode: mode });
   },
   voiceConfig: getInitialVoiceConfig(),
+  voiceEngine: typeof window !== 'undefined' && readBoardPreference('voice_engine') === 'whisper' ? 'whisper' : 'indicconformer',
+  setVoiceEngine: (voiceEngine) => {
+    const language = get().voiceConfig.language.split('-')[0];
+    if ((voiceEngine === 'whisper' && language === 'od') || (voiceEngine === 'indicconformer' && language === 'en')) {
+      get().setVoiceConfig({ language: 'hi-IN' });
+    }
+    localStorage.setItem('vaani_voice_engine', voiceEngine);
+    set({ voiceEngine });
+  },
   setVoiceConfig: (partial) => {
     const updated = { ...get().voiceConfig, ...partial, autoStopSeconds: 0 };
     localStorage.setItem('vaani_voice_config', JSON.stringify(updated));
