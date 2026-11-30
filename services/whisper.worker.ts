@@ -6,6 +6,8 @@ const revision = 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7';
 const modelFiles = ['encoder_model_quantized.onnx', 'decoder_model_merged_quantized.onnx'];
 
 async function loadModel(download: boolean, onProgress: (percent: number) => void) {
+  env.allowLocalModels = !download;
+  env.allowRemoteModels = download;
   const progress = new Map<string, number>();
   const options = {
     revision, local_files_only: !download, device: 'wasm' as const, dtype: 'q8' as const,
@@ -29,7 +31,6 @@ async function loadModel(download: boolean, onProgress: (percent: number) => voi
   });
 }
 
-env.allowLocalModels = false;
 // The tokenizer registry also checks files without passing a revision.
 env.remotePathTemplate = `{model}/resolve/${revision}/`;
 env.cacheKey = WHISPER_CACHE;
