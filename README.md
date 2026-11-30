@@ -1,6 +1,6 @@
 # Vaani Board
 
-Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can speak or type commands, dictate notes onto the board, create classroom activities, and share a live board with students. The interface is in English; lesson content and speech input support selected Indian languages.
+Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can speak or type commands, dictate notes onto the board, create classroom activities, and share a live board with students. The interface is in English. Lesson content and speech input support selected Indian languages.
 
 ## Features
 
@@ -12,100 +12,142 @@ Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can spe
 
 The frontend is React and TypeScript, served by the Express and Socket.IO app. A separate local FastAPI and PyTorch service runs IndicConformer for speech recognition. The teacher's microphone audio is sent to that local service on the machine running Vaani Board. IndicConformer does not use Wispr API credits. Lesson generation is a separate feature and may use an external provider, depending on Settings.
 
-## Requirements
+## 1. Start the board
 
-- Node.js 22 or 24 for Vaani Board.
-- Python 3.11 or 3.12 for the IndicConformer service.
-- Internet for the initial package and model downloads. After model download, speech recognition runs locally.
-- A Hugging Face account with access to the gated IndicConformer checkpoint.
+Install [Node.js 24 LTS](https://nodejs.org/en/download). Node.js 22 also works. Download and extract the project ZIP, or clone the repository with `git clone https://github.com/medharmurthy/wispr.git`. Open a terminal in the folder containing `package.json` and `asr/`.
 
-## 1. Install and configure Vaani Board
+Run only the block for your operating system. The board, typed commands, and local classroom tools can start without Python, model access, or API keys.
 
-From the project directory:
+| Operating system | Board setup | Optional microphone setup |
+| --- | --- | --- |
+| macOS | [Terminal](#macos-terminal) | [macOS voice](#macos-voice-terminal) |
+| Windows | [PowerShell](#windows-powershell) | [Windows voice](#windows-voice-powershell) |
+| Linux | [Terminal](#linux-terminal) | [Linux voice](#linux-voice-terminal) |
+
+### macOS (Terminal)
+
+For a ZIP extracted into Downloads, run `cd "$HOME/Downloads/wispr-main"`. Use your actual folder path if you saved or cloned it elsewhere. Then run:
 
 ```sh
+node --version
 npm ci
-cp .env.example .env
-```
-
-Edit `.env` to add any provider credentials you use. For Gemini lesson generation, set `GEMINI_API_KEY` to your key. Keep `.env` private; never commit it or paste keys into chat. The local ASR endpoint is already configured by default:
-
-```env
-INDIC_ASR_URL=http://127.0.0.1:8081/transcribe
-```
-
-If `.env` already exists, preserve it and add `INDIC_ASR_URL` if it is missing.
-
-## 2. Set up AI4Bharat IndicConformer
-
-The model supports 22 scheduled Indian languages. Vaani Board currently offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi under **Settings → Voice → Spoken language**. Select the language you will speak; it may differ from the lesson language. This integration does not provide English speech recognition.
-
-### Get model access
-
-The Hugging Face checkpoint is gated. Sign in at the [IndicConformer model page](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual) and accept its access terms or request access. Wait for approval if the request is pending.
-
-### Create the Python environment
-
-On Ubuntu, install the venv package matching your Python version. For the Python 3.12 shown on the target setup machine:
-
-```sh
-sudo apt update
-sudo apt install python3.12-venv
-```
-
-From the Vaani Board project directory, create the environment and install CPU PyTorch and the ASR dependencies:
-
-```sh
-python3 -m venv .venv-asr
-source .venv-asr/bin/activate
-python -m pip install --upgrade pip
-python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r asr/requirements.txt
-hf auth login
-```
-
-`hf auth login` opens the Hugging Face sign-in flow (or prompts for a read token). The CLI saves the credential locally; do not put the token in `.env` or commit it. The model weights download the first time the ASR service starts. This is a large checkpoint and may take several minutes. Once downloaded, it is cached locally.
-
-## 3. Run the services
-
-Use two terminals, both in the Vaani Board project directory.
-
-**Terminal 1: start speech recognition** and leave it open:
-
-```sh
-source .venv-asr/bin/activate
-python -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
-```
-
-Wait for the model to finish loading. The ASR service binds to loopback port 8081; do not expose that port publicly.
-
-**Terminal 2: start Vaani Board** and leave it open:
-
-```sh
+[ -f .env ] || cp .env.example .env
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). If port 3000 is already in use, stop the other Vaani Board process with Ctrl+C or run this instance on port 3001:
+### Windows (PowerShell)
 
-```sh
-SERVER_PORT=3001 npm start
+For a ZIP extracted into Downloads, run `Set-Location "$HOME\Downloads\wispr-main"`. Use your actual folder path if you saved or cloned it elsewhere. Then run:
+
+```powershell
+node --version
+npm.cmd ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd run dev
 ```
 
-For production mode, build the app first with `npm run build:all`. After code or `.env` changes, restart the Vaani Board process. The mic readiness indicator checks the IndicConformer service and enables the mic once the model is ready.
+### Linux (Terminal)
 
-## 4. Use the board
+From the project directory, run:
 
-In **Settings → Voice**, choose the language you will speak. This is separate from the lesson language. Select **Command** to speak board commands or **Dictate** to add spoken notes. Tap the mic to record and stop; hands-free mode submits after a pause. Keep phrases short and rehearse commands with the actual microphone before a demo.
+```sh
+node --version
+npm ci
+[ -f .env ] || cp .env.example .env
+npm run dev
+```
 
-Try these commands by typing or speaking in the selected supported language:
+Leave this terminal open. Visit [http://localhost:3000](http://localhost:3000) and try typing `Start a three-minute timer.` in **Assistant**. Open **Tools** for attendance, calculator, quizzes, and more. If the port is busy, set `SERVER_PORT=3001` in `.env`, restart, and open [http://localhost:3001](http://localhost:3001). Use the address printed by the server if you picked another port.
 
-1. `Start a three-minute timer.`
-2. `Draw a labelled diagram of the digestive system.`
-3. `Write on the board. The small intestine absorbs nutrients.`
-4. `Next line.` Add another note, then say `Stop writing.`
-5. `Read the board aloud.`
+## 2. Optional microphone setup
 
-Open **Tools** in the board header for the calculator, attendance, quizzes and other classroom tools. If a transcript is wrong, tap it to edit and resend; use **Undo and resend** to recover from a misheard command.
+The built-in mic uses the local **AI4Bharat IndicConformer** service. Choose a supported spoken language in **Settings → Voice**. The app offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. English is available for typed commands and lesson content. The spoken language and the lesson language are separate settings.
+
+Before starting the voice service, sign in to [Hugging Face](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual), accept the checkpoint's access terms, and create a [read token](https://huggingface.co/settings/tokens) on the same account. Use the terminal prompt in the commands below to sign in. Hugging Face stores the token locally for the Python service. Keep it out of Git.
+
+Use **64-bit Python 3.11 or 3.12**. Open a second terminal in the same project directory and run the matching section. The commands use the virtual environment's executables directly, so activation is optional. The first launch downloads a multi-gigabyte model. Keep the terminal open until Uvicorn reports that startup is complete. Later launches use the cached files.
+
+### macOS voice (Terminal)
+
+If you already have `python3.12`, start with the setup block below. If `python3 --version` already reports 3.11 or 3.12, you can use `python3` in the first line. To install Python with Homebrew, run `brew install python@3.12`. You can also install it from [python.org](https://www.python.org/downloads/macos/). Use macOS 13 or newer for the pinned ONNX Runtime wheel. On Apple Silicon, use a native ARM64 Python. [Homebrew Python formula](https://formulae.brew.sh/formula/python%403.12) · [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
+
+```sh
+python3.12 -m venv .venv-asr
+./.venv-asr/bin/python -m pip install --upgrade pip
+./.venv-asr/bin/python -m pip install "torch==2.10.0" "torchaudio==2.10.0" -r asr/requirements.txt
+./.venv-asr/bin/hf auth login
+./.venv-asr/bin/python -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
+```
+
+The macOS commands use a matched PyTorch and TorchAudio pair from PyPI. On an Intel Mac, use the matching 2.2.2 Intel wheels. Replace the dependency install line above with:
+
+```sh
+./.venv-asr/bin/python -m pip install "torch==2.2.2" "torchaudio==2.2.2" -r asr/requirements.txt
+```
+
+[PyTorch Intel macOS wheels](https://pypi.org/project/torch/2.2.2/#files) · [TorchAudio Intel macOS wheels](https://pypi.org/project/torchaudio/2.2.2/#files)
+
+### Windows voice (PowerShell)
+
+Install [64-bit Python](https://www.python.org/downloads/windows/) and open a new PowerShell window so `py` is available. The pinned ONNX Runtime has a Windows x64 wheel. On Windows on ARM, use an x64 Python under emulation or run the voice service in a supported Linux environment. If you installed Python 3.11, replace `-3.12` with `-3.11`. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
+
+```powershell
+py -3.12 -m venv .venv-asr
+.\.venv-asr\Scripts\python.exe -m pip install --upgrade pip
+.\.venv-asr\Scripts\python.exe -m pip install "torch==2.10.0" "torchaudio==2.10.0" --index-url https://download.pytorch.org/whl/cpu
+.\.venv-asr\Scripts\python.exe -m pip install -r asr/requirements.txt
+.\.venv-asr\Scripts\hf.exe auth login
+.\.venv-asr\Scripts\python.exe -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
+```
+
+If PowerShell blocks an activation script, use the direct executable commands above. They work without changing the execution policy. [Python virtual environments](https://docs.python.org/3.12/library/venv.html)
+
+### Linux voice (Terminal)
+
+Check `python3 --version`. On Ubuntu 24.04 or Debian 12, install Python with its matching virtual environment package:
+
+```sh
+sudo apt update
+sudo apt install python3 python3-venv
+```
+
+Other distributions can use their package manager to install Python 3.11 or 3.12 and its `venv` support. If `python3` points to another version, substitute the explicit interpreter `python3.12` or `python3.11` below. [Ubuntu virtual environment package](https://packages.ubuntu.com/noble/python3-venv)
+
+```sh
+python3 -m venv .venv-asr
+./.venv-asr/bin/python -m pip install --upgrade pip
+./.venv-asr/bin/python -m pip install "torch==2.10.0" "torchaudio==2.10.0" --index-url https://download.pytorch.org/whl/cpu
+./.venv-asr/bin/python -m pip install -r asr/requirements.txt
+./.venv-asr/bin/hf auth login
+./.venv-asr/bin/python -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
+```
+
+If the PyTorch CPU index has no matching wheel for your Linux architecture, use the [official PyTorch installer selector](https://pytorch.org/get-started/locally/) to install matching Torch and TorchAudio builds before installing the requirements.
+
+Use matching Torch and TorchAudio releases when changing either version. [PyTorch release installation commands](https://pytorch.org/get-started/previous-versions/)
+
+### Verify the mic
+
+1. Open [http://127.0.0.1:8081/health](http://127.0.0.1:8081/health). Look for `"ready":true`. The health endpoint becomes available after the model loads.
+2. Open [http://localhost:3000/api/voice/status](http://localhost:3000/api/voice/status). Look for `"configured":true`. Adjust the port in the link if you changed the board port.
+3. Reload Vaani Board, allow microphone access, and select your language in **Settings → Voice → Spoken language**. Try **Command** or **Dictate**. For example, with Hindi selected, try saying “Teen minute ka timer lagao.”
+
+Keep both services running while you use the mic. If you changed the Python service's port, set `INDIC_ASR_URL=http://127.0.0.1:NEW_PORT/transcribe` in `.env` and restart the board.
+
+### Troubleshooting setup errors
+
+| What you see | What to do |
+| --- | --- |
+| `sudo: apt: command not found` on macOS | Use the [macOS voice commands](#macos-voice-terminal). `apt` is the Ubuntu and Debian system package manager. |
+| `pip install apt` reports no matching distribution | Stop that command. Install the Python version for your operating system, then install only the ASR requirements inside the virtual environment. |
+| `package.json` or `asr/requirements.txt` is missing | Change into the extracted or cloned project folder before running the commands. |
+| PowerShell says `npm.ps1` cannot run | Use `npm.cmd` as shown above. |
+| `ensurepip is not available` on Ubuntu or Debian | Install the `venv` package for the Python interpreter you are using, then create the virtual environment again. |
+| No matching distribution for `onnxruntime==1.20.1` | Check that the virtual environment uses 64-bit Python 3.11 or 3.12 and a platform with a [matching wheel](https://pypi.org/project/onnxruntime/1.20.1/#files). If you created it with a different interpreter, create a new environment with the supported interpreter. |
+| ONNX Runtime reports a DLL load error on Windows | Install the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for your Python architecture, then retry. [ONNX Runtime setup](https://onnxruntime.ai/docs/install/) |
+| Hugging Face returns 401 or 403 | Confirm that the model page grants your account access. Run `hf auth whoami` using the virtual environment's `hf` executable to confirm you signed in with that account. [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli) |
+| The microphone stays unavailable | Check the Python terminal for download or startup errors, then check both health URLs above. Use localhost and grant microphone permission in the browser. |
+| Port 8081 or 3000 is already in use | Stop the earlier instance with Ctrl+C in its terminal, or choose another port and update the matching `.env` setting. |
 
 ## Lesson AI providers
 
@@ -126,7 +168,9 @@ Choose **Share** to create a live student link. Students can follow the teacher'
 
 Lessons save to IndexedDB and can be reopened from History. The production build creates the installable PWA and caches board work for offline use. Live sharing needs a connection; voice transcription needs the local IndicConformer service running.
 
-## Development commands
+## Development and production
+
+On macOS and Linux:
 
 ```sh
 npm run check
@@ -135,4 +179,17 @@ npm run build:all
 npm start
 ```
 
-The Python ASR service requirements are in `asr/requirements.txt`. MIT-licensed; see [LICENSE](LICENSE) for attribution.
+On Windows PowerShell:
+
+```powershell
+npm.cmd run check
+npm.cmd test
+npm.cmd run build:all
+$env:NODE_ENV = 'production'
+npm.cmd exec -- tsx server.ts
+Remove-Item Env:NODE_ENV
+```
+
+Stop the dev server before starting production on the same port. The production build provides the installable PWA.
+
+MIT-licensed. See [LICENSE](LICENSE) for attribution.
