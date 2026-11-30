@@ -7,9 +7,10 @@ import { classifyClassroomError, recordClassroomHealth } from './runtimeHealth';
 
 export async function generateAgentActionsCline(req: any, model?: AgentModel) {
   // Never expose student rosters, generated application scripts, or attachment data URLs to the model.
-  const rosterPresent=Object.values(req.domElements || {}).some((el:any)=>el.componentType === 'ATTENDANCE');
+  const isAttendance = (el: any) => ['ATTENDANCE', 'PRESENSI'].includes(el?.componentType);
+  const rosterPresent=Object.values(req.domElements || {}).some(isAttendance);
   req = {...req,canvasImageBase64:rosterPresent?undefined:req.canvasImageBase64,domElements:Object.fromEntries(Object.entries(req.domElements || {}).map(([id,el]:[string,any])=>[id,
-    el.componentType === 'ATTENDANCE' ? {componentType:'ATTENDANCE',config:{title:'Attendance',studentCount:el.config?.students?.length||0}}
+    isAttendance(el) ? {componentType:'ATTENDANCE',config:{title:'Attendance',studentCount:el.config?.students?.length||0}}
       : ['INTERACTIVE_APP','APP_BUILDER','STEM_SIMULATION'].includes(el.componentType) ? {componentType:el.componentType,config:{title:el.config?.title}} : el]))};
   const ctx: ClassroomContext = {req,calls:[],proposals:[],citations:[],grounded:false,
     requiresGrounding:!!req.activeChapter || /chapter|exercise|syllabus|ncert|textbook|abhyas|kitaab|अध्याय|अभ्यास/.test(req.prompt.toLowerCase()),

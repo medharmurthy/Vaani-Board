@@ -6,7 +6,7 @@ import {
   BoundingBox
 } from '../services/spatialOccupancyGrid';
 
-describe('Trido 2D Spatial Occupancy Grid & Collision Resolver', () => {
+describe('Vaani Board 2D Spatial Occupancy Grid & Collision Resolver', () => {
   it('correctly detects overlapping and non-overlapping bounding boxes', () => {
     const boxA: BoundingBox = { x: 100, y: 100, width: 200, height: 200 };
     const boxOverlapping: BoundingBox = { x: 250, y: 250, width: 100, height: 100 };

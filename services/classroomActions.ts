@@ -1,3 +1,4 @@
+import { createLocalId } from '../utils/localId';
 import { useStore } from '../store';
 import type { ClassroomProposal } from '../types';
 import {scienceDiagramSchema} from '../utils/scienceDiagrams';
@@ -24,18 +25,18 @@ export function approveClassroomProposal(id: string, canvas?: any): boolean {
   const x = ((canvas?.width || 1100) / 2 - vpt[4]) / vpt[0];
   const y = ((canvas?.height || 700) / 2 - vpt[5]) / vpt[0];
   state.addAction({
-    id: crypto.randomUUID(), type: 'RENDER_HTML', status: 'PENDING',
+    id: createLocalId(), type: 'RENDER_HTML', status: 'PENDING',
     payload: { html: '<div></div>', componentType, config: { ...config, lang: state.boardLanguage }, x, y, width: 600, height: 560 },
   });
   state.dismissProposal(id);
   return true;
 }
-export function addClassroomCard(componentType: string, config: Record<string, unknown> = {}, width = 440, height = 420) {
+export function addClassroomCard(componentType: string, config: Record<string, unknown> = {}, width = 440, height = 420, focus = false) {
   const state = useStore.getState();
   if (state.isViewerUrl) return;
   state.addAction({
-    id: crypto.randomUUID(), type: 'RENDER_HTML', status: 'PENDING',
-    payload: { html: '', componentType, config: { lang: state.boardLanguage, ...config }, x: 0, y: 0, width, height },
+    id: createLocalId(), type: 'RENDER_HTML', status: 'PENDING',
+    payload: { html: '', componentType, config: { lang: state.boardLanguage, ...config }, x: 0, y: 0, width, height, focus },
   });
 }
 
@@ -45,7 +46,7 @@ export function openAttendanceCard() {
   if (attendance) {
     window.dispatchEvent(new CustomEvent('vaani:focus-board-card', { detail: { id: attendance.id } }));
   } else {
-    addClassroomCard('ATTENDANCE', { title: 'Attendance', students: [] });
+    addClassroomCard('ATTENDANCE', { title: 'Attendance', students: [] }, 440, 420, true);
   }
   return Boolean(attendance);
 }

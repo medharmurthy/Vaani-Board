@@ -1,5 +1,5 @@
-import {describe,it,expect} from 'vitest';
-import {approveClassroomProposal} from '../services/classroomActions';
+import {describe,it,expect,vi} from 'vitest';
+import {approveClassroomProposal,openAttendanceCard} from '../services/classroomActions';
 import {useStore} from '../store';
 describe('teacher approval boundary',()=>{
  it('publishes nothing until approval, then queues a declarative widget',()=>{
@@ -11,4 +11,20 @@ describe('teacher approval boundary',()=>{
   useStore.setState({actionQueue:[],proposals:[{id:'unsafe',kind:'activity',title:'App',body:'',citations:[],boardCall:{name:'add_component',args:{componentType:'INTERACTIVE_APP'}}}]});
   expect(approveClassroomProposal('unsafe')).toBe(false);expect(useStore.getState().actionQueue).toHaveLength(0);
  });
+});
+
+it('queues and focuses a private attendance card without secure-context UUID support', () => {
+  const original = useStore.getState();
+  vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  try {
+    useStore.setState({ actionQueue: [], domElements: {}, isViewerUrl: false });
+    expect(openAttendanceCard()).toBe(false);
+    expect(useStore.getState().actionQueue[0]).toMatchObject({
+      id: expect.stringMatching(/^[a-f0-9]{32}$/),
+      payload: { componentType: 'ATTENDANCE', config: { students: [] }, focus: true },
+    });
+  } finally {
+    vi.unstubAllGlobals();
+    useStore.setState({ actionQueue: original.actionQueue, domElements: original.domElements, isViewerUrl: original.isViewerUrl });
+  }
 });

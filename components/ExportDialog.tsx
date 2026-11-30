@@ -236,7 +236,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
     }
   };
 
-  // ── 5. EXPORT PROJECT JSON / .TRIDO ──────────────────────────────────────
+  // ── 5. EXPORT VAANI BOARD PROJECT JSON ──────────────────────────────────────
   const handleExportJSON = () => {
     if (!canvasRef.current) return;
     const canvas = canvasRef.current;
@@ -252,7 +252,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
 
     const session = useStore.getState();
     const exportData = {
-      app: 'trido',
+      app: 'vaani-board',
       version: '1.0.0',
       exportedAt: Date.now(),
       title: `Vaani Board Project - ${new Date().toLocaleDateString('en-IN')}`,
@@ -265,8 +265,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
       lessonMode: session.lessonMode,
     };
 
-    downloadFile(JSON.stringify(exportData, null, 2), `vaani_board_backup_${Date.now()}.trido.json`, 'application/json');
-    toast.success('Vaani Board project backup (.trido) downloaded!');
+    downloadFile(JSON.stringify(exportData, null, 2), `vaani_board_backup_${Date.now()}.vaani.json`, 'application/json');
+    toast.success('Vaani Board project backup downloaded.');
     onClose();
   };
 
@@ -285,7 +285,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
       const text = await file.text();
       let parsed = JSON.parse(text);
 
-      // 1. Standard Trido project with multi-page structure
+      // 1. Standard board project with multi-page structure
       if (parsed.pages && Array.isArray(parsed.pages)) {
         // already valid
       } else if (parsed.objects && Array.isArray(parsed.objects)) {
@@ -320,7 +320,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
         raw: parsed
       });
     } catch (err: any) {
-      toast.error('Could not read the file: ' + (err?.message || 'Make sure it is a valid JSON or .trido file'));
+      toast.error('Could not read the file: ' + (err?.message || 'Make sure it is a valid Vaani Board project or JSON file'));
     } finally {
       if (e.target) e.target.value = '';
     }
@@ -458,7 +458,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                 }`}
               >
                 <FolderUp size={15} />
-                <span>Project Backup (.trido) & Import</span>
+                <span>Project Backup (.vaani.json) & Import</span>
               </button>
 
               <button
@@ -479,7 +479,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
             <input
               ref={projectFileInputRef}
               type="file"
-              accept=".json,.trido"
+              accept=".json,.vaani,.trido"
               className="hidden"
               onChange={handleProjectFileChange}
             />
@@ -669,7 +669,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                 </div>
               )}
 
-              {/* TAB 2: CADANGAN PROYEK (.TRIDO) & PUSAT IMPOR */}
+              {/* TAB 2: PROJECT BACKUP AND IMPORT */}
               {activeTab === 'project' && (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -682,7 +682,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                         <h4 className="font-extrabold text-sm text-[#0a1a3a]">Back up the full project</h4>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                        Save the whole canvas, all pages, interactive elements and chat history into a single <code>.trido</code> file.
+                        Save the whole canvas, all pages, interactive elements and chat history into a single <code>.vaani.json</code> file.
                       </p>
                       <button
                         type="button"
@@ -690,7 +690,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                         className="w-full py-2.5 px-4 bg-[#1550aa] hover:bg-[#0a1a3a] text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                       >
                         <FileJson size={15} />
-                        <span>Download backup file (.trido)</span>
+                        <span>Download backup file (.vaani.json)</span>
                       </button>
                     </div>
 
@@ -726,7 +726,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                         Restore / Open a Vaani Board project file
                       </h4>
                       <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto">
-                        Choose a <code>.trido</code> or <code>.json</code> backup file to continue a previous teaching session.
+                        Choose a <code>.vaani.json</code> or <code>.json</code> backup file to continue a previous teaching session.
                       </p>
                     </div>
 
@@ -735,7 +735,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ isOpen, onClose, can
                       onClick={() => projectFileInputRef.current?.click()}
                       className="px-5 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-2xs"
                     >
-                      Browse backup files (.trido)
+                      Browse backup files (.vaani.json)
                     </button>
 
                     {/* Pending Import Inspection Card */}

@@ -54,10 +54,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onClose }) => {
     i.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Direct download of project file (.trido) from history
+  // Direct download of project file (.vaani.json) from history
   const handleExportProjectFile = (item: BoardSession) => {
     const exportData = {
-      app: 'trido',
+      app: 'vaani-board',
       version: '1.0.0',
       exportedAt: Date.now(),
       title: item.title,
@@ -71,7 +71,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onClose }) => {
     };
 
     const safeName = (item.title || 'board').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-    downloadFile(JSON.stringify(exportData, null, 2), `${safeName}_${Date.now()}.trido.json`, 'application/json');
+    downloadFile(JSON.stringify(exportData, null, 2), `${safeName}_${Date.now()}.vaani.json`, 'application/json');
     toast.success(`Backup file "${item.title}" downloaded!`);
   };
 
@@ -295,7 +295,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ onClose }) => {
                         </button>
                         <button
                           type="button"
-                          title="Download backup file (.trido)"
+                          title="Download backup file (.vaani.json)"
                           onClick={() => handleExportProjectFile(item)}
                           className="w-7 h-7 rounded-lg bg-white/90 hover:bg-white text-slate-600 hover:text-[#1550aa] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                         >

@@ -1,5 +1,5 @@
 /**
- * Trido 2D Spatial Occupancy Grid & Collision Resolver
+ * Vaani Board 2D Spatial Occupancy Grid & Collision Resolver
  * Calculates non-colliding placement coordinates for new widgets and diagrams on the whiteboard canvas.
  * Zero-risk, pure mathematical utility.
  */

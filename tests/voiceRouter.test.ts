@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import express from 'express';
 import type { Server } from 'node:http';
@@ -19,7 +20,7 @@ async function voiceUrl() {
 }
 
 const submit = (url: string, body: object) => clientFetch(`${url}/stt`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'hi', ...body }),
 });
 
 afterEach(async () => {
@@ -28,29 +29,29 @@ afterEach(async () => {
   if (server) await new Promise<void>(resolve => server.close(() => resolve()));
 });
 
-describe('Wispr Flow Voice Interface API', () => {
-  it('sends an authorised PCM request with mixed-language and classroom hints and preserves final text', async () => {
-    vi.stubEnv('WISPR_API_KEY', 'test-credential');
+describe('IndicConformer voice interface', () => {
+  it('sends multipart PCM audio and preserves the final text', async () => {
+    vi.stubEnv('INDIC_ASR_URL', 'http://127.0.0.1:8081/transcribe');
     const url = await voiceUrl();
     const audio = wav(0.5);
     const text = ' बोर्ड पर quiz बनाओ। ';
-    const provider = vi.fn(async (endpoint: string, init: RequestInit) => {
-      expect(endpoint).toBe('https://platform-api.wisprflow.ai/api/v1/dash/api');
-      expect(init.headers).toMatchObject({ Authorization: 'Bearer test-credential' });
-      expect(JSON.parse(String(init.body))).toMatchObject({
-        audio, language: ['ta', 'hi', 'en'], context: { app: { type: 'ai' }, dictionary_context: expect.arrayContaining(['NCERT']) },
-      });
-      return Response.json({ text, detected_language: 'hi' });
-    });
+    const provider = vi.fn(async (_endpoint: string, _init: RequestInit) => Response.json({ text }));
     vi.stubGlobal('fetch', provider);
     const response = await submit(url, { base64Audio: audio, language: 'ta' });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ text, language: 'hi', engine: 'wispr' });
+    expect(await response.json()).toEqual({ text, language: 'ta', engine: 'ai4bharat-indicconformer' });
     expect(provider).toHaveBeenCalledOnce();
+    const [endpoint, init] = provider.mock.calls[0];
+    expect(endpoint).toBe('http://127.0.0.1:8081/transcribe');
+    const form = init.body as FormData;
+    expect(form.get('language')).toBe('ta');
+    const file = form.get('file') as Blob;
+    expect(file.type).toBe('audio/wav');
+    expect(Buffer.from(await file.arrayBuffer()).toString('base64')).toBe(audio);
   });
 
   it('rejects malformed audio and ignores clips under 400 ms before requesting transcription', async () => {
-    vi.stubEnv('WISPR_API_KEY', 'test-credential');
+    vi.stubEnv('INDIC_ASR_URL', 'http://127.0.0.1:8081/transcribe');
     const url = await voiceUrl();
     const provider = vi.fn();
     vi.stubGlobal('fetch', provider);
@@ -60,19 +61,19 @@ describe('Wispr Flow Voice Interface API', () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it('advertises missing API access alongside typed and browser read-aloud support', async () => {
-    vi.stubEnv('WISPR_API_KEY', '');
+  it('reports an unavailable local service alongside typed and browser read-aloud support', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Local service unavailable')));
     const url = await voiceUrl();
     expect(await (await clientFetch(`${url}/status`)).json()).toMatchObject({
-      provider: 'wispr', configured: false, fallback: 'text', readAloud: 'browser',
+      provider: 'ai4bharat-indicconformer', configured: false, fallback: 'text', readAloud: 'browser',
     });
     const response = await submit(url, { base64Audio: wav(0.5) });
     expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: 'missing_key' });
+    expect(await response.json()).toMatchObject({ code: 'indic_asr_unavailable' });
   });
 
   it('keeps provider errors private and rejects a blank final result', async () => {
-    vi.stubEnv('WISPR_API_KEY', 'test-credential');
+    vi.stubEnv('INDIC_ASR_URL', 'http://127.0.0.1:8081/transcribe');
     const url = await voiceUrl();
     const provider = vi.fn().mockResolvedValueOnce(Response.json({ text: '  ' }))
       .mockResolvedValueOnce(new Response('credential-shaped provider error', { status: 401 }));

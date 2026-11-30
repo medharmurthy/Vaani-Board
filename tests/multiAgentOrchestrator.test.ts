@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isCompoundTeachingPrompt } from '../server/multiAgentOrchestrator';
 
-describe('Trido Multi-Agent Parallel Orchestrator', () => {
+describe('Vaani Board Multi-Agent Parallel Orchestrator', () => {
   it('correctly identifies compound prompts requiring parallel agent decomposition', () => {
     const compoundPrompt1 = 'Siapkan mindmap ekosistem dan simulasi interaktif gerak parabola';
     const compoundPrompt2 = 'Mulai kelas: siapkan absensi 5 murid, timer 20 menit, dan buatkan kuis 3 soal';

@@ -1,5 +1,5 @@
 /**
- * Trido Multi-Agent Parallel Orchestrator
+ * Vaani Board Multi-Agent Parallel Orchestrator
  * Coordinates parallel execution between lightweight reflex models (Gemma 4 E2B)
  * and deep pedagogical models (Ornith 9B / Gemini 3.8 Flash).
  */
@@ -69,7 +69,7 @@ export async function executeMultiAgentPlan(params: OrchestratorParams): Promise
       return { ...res, agentsInvolved: ['Gemini 3.8 Flash (Frontier Single-Agent)'] };
     }
     const res = await generateAgentActionsOllama(prompt, params.canvasImageBase64, canvasObjects, viewport, null, params.history, undefined, domElements, params.customUrl, undefined, undefined, undefined, selectedOllamaModel);
-    return { ...res, agentsInvolved: [selectedOllamaModel || 'trido-model:latest'] };
+    return { ...res, agentsInvolved: [selectedOllamaModel || 'vaani-board:latest'] };
   }
 
   logger.info('[Multi-Agent] Decomposing into parallel sub-tasks...');
@@ -94,9 +94,9 @@ export async function executeMultiAgentPlan(params: OrchestratorParams): Promise
         'diagram_creation',
         true,
         undefined,
-        'trido-gemma:2b'
+        'vaani-gemma:2b'
       );
-      return { success: true, res, agent: 'trido-gemma:2b (Fast Visualizer)' };
+      return { success: true, res, agent: 'vaani-gemma:2b (Fast Visualizer)' };
     } catch (e: any) {
       logger.warn('[Multi-Agent] Visual worker failed, continuing...', e);
       return { success: false, error: e };
@@ -123,10 +123,10 @@ export async function executeMultiAgentPlan(params: OrchestratorParams): Promise
           undefined,
           undefined,
           undefined,
-          'trido-model:latest'
+          'vaani-board:latest'
         );
       }
-      return { success: true, res, agent: preference === 'vertex' ? 'Gemini 3.8 Flash (Deep Thinker)' : 'trido-model:latest (Deep Thinker)' };
+      return { success: true, res, agent: preference === 'vertex' ? 'Gemini 3.8 Flash (Deep Thinker)' : 'vaani-board:latest (Deep Thinker)' };
     } catch (e: any) {
       logger.warn('[Multi-Agent] Deep worker failed, continuing...', e);
       return { success: false, error: e };

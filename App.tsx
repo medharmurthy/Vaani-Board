@@ -156,7 +156,7 @@ const App: React.FC = () => {
     }
     // Local AI is ready only when its server and model have been checked.
     if ((isUsingOllama && aiStatus.online) || (!isBrowserOnline && aiStatus.ollamaStatus?.online && aiStatus.ollamaStatus?.hasModel)) {
-      const activeModel = storeState.selectedOllamaModel || aiStatus.ollamaStatus?.activeModel || aiStatus.model || 'trido-model:latest';
+      const activeModel = storeState.selectedOllamaModel || aiStatus.ollamaStatus?.activeModel || aiStatus.model || 'Ollama';
       return {
         mode: 'ollama' as const,
         text: !isBrowserOnline ? 'Offline mode (Ollama ready)' : t('modeLuring', 'Offline mode (Ollama)'),
@@ -822,7 +822,7 @@ const App: React.FC = () => {
                           rows={1}
                           disabled={isThinking}
                           placeholder={isThinking 
-                            ? t('tridoIsThinking', 'Vaani Board is thinking…')
+                            ? t('vaaniIsThinking', 'Vaani Board is thinking…')
                             : (attachedDocument 
                                 ? (attachedDocument.category === 'pdf' 
                                     ? 'Ask about this PDF…'

@@ -262,7 +262,7 @@ const getInitialAiPreference = (): AiPreference => {
     localStorage.setItem('vaani_provider_routing_v2', '1');
     if (saved === 'gemini') { localStorage.setItem('ai_preference', 'auto'); return 'auto'; }
   }
-  return (saved === 'chatgpt' || saved === 'cline' || saved === 'gemini' || saved === 'ollama' || saved === 'vertex' || saved === 'sarvam' || saved === 'auto')
+  return (saved === 'chatgpt' || saved === 'cline' || saved === 'gemini' || saved === 'ollama' || saved === 'vertex' || saved === 'auto')
     ? (saved as AiPreference)
     : 'auto';
 };
@@ -295,6 +295,10 @@ const getInitialSelectedVertexModel = (): string => {
   return saved;
 };
 
+function readBoardPreference(key: string) {
+  return localStorage.getItem(`vaani_${key}`) ?? localStorage.getItem(`trido_${key}`);
+}
+
 const getInitialLanguage = (): SupportedLanguage => {
   if (typeof window === 'undefined') return 'en';
   const saved = localStorage.getItem('vaani_board_language') || localStorage.getItem('vaani_language') || localStorage.getItem('trido_language');
@@ -304,12 +308,12 @@ const getInitialLanguage = (): SupportedLanguage => {
 
 const getInitialUserName = (): string => {
   if (typeof window === 'undefined') return 'Teacher';
-  return localStorage.getItem('trido_user_name') || 'Teacher';
+  return readBoardPreference('user_name') || 'Teacher';
 };
 
 const getInitialTranscribeMode = (): TranscribeMode => {
   if (typeof window === 'undefined') return 'wispr';
-  const saved = localStorage.getItem('trido_transcribe_mode') as TranscribeMode;
+  const saved = readBoardPreference('transcribe_mode') as TranscribeMode;
   return saved === 'upload_audio' ? 'upload_audio' : 'wispr';
 };
 
@@ -326,7 +330,7 @@ const defaultVoiceConfig: VoiceConfig = {
 
 const getInitialVoiceConfig = (): VoiceConfig => {
   try {
-    const saved = localStorage.getItem('trido_voice_config');
+    const saved = readBoardPreference('voice_config');
     if (saved) {
       const parsed = JSON.parse(saved);
       // Hard enforce continuous manual recording (0) - eliminate legacy 10s cutoff
@@ -356,7 +360,7 @@ export const defaultExperimentalConfig: ExperimentalConfig = {
 
 const getInitialExperimentalConfig = (): ExperimentalConfig => {
   try {
-    const saved = localStorage.getItem('trido_experimental_config');
+    const saved = readBoardPreference('experimental_config');
     if (saved) return { ...defaultExperimentalConfig, ...JSON.parse(saved) };
   } catch {}
   return defaultExperimentalConfig;
@@ -673,19 +677,19 @@ export const useStore = create<AppStore>((set, get) => ({
   inputMode: 'voice',
   transcribeMode: getInitialTranscribeMode(),
   setTranscribeMode: (mode) => {
-    localStorage.setItem('trido_transcribe_mode', mode);
+    localStorage.setItem('vaani_transcribe_mode', mode);
     set({ transcribeMode: mode });
   },
   voiceConfig: getInitialVoiceConfig(),
   setVoiceConfig: (partial) => {
     const updated = { ...get().voiceConfig, ...partial, autoStopSeconds: 0 };
-    localStorage.setItem('trido_voice_config', JSON.stringify(updated));
+    localStorage.setItem('vaani_voice_config', JSON.stringify(updated));
     set({ voiceConfig: updated });
   },
   experimentalConfig: getInitialExperimentalConfig(),
   setExperimentalConfig: (partial) => {
     const updated = { ...get().experimentalConfig, ...partial };
-    localStorage.setItem('trido_experimental_config', JSON.stringify(updated));
+    localStorage.setItem('vaani_experimental_config', JSON.stringify(updated));
     set({ experimentalConfig: updated });
   },
   zoom: 1,
@@ -698,10 +702,10 @@ export const useStore = create<AppStore>((set, get) => ({
     lastUploadedImage: doc?.dataUrl || null
   }),
   theme: 'light',
-  smartboardLayoutMode: (typeof window !== 'undefined' && (localStorage.getItem('trido_layout_mode') as SmartboardLayoutMode)) || 'dock',
+  smartboardLayoutMode: (typeof window !== 'undefined' && (readBoardPreference('layout_mode') as SmartboardLayoutMode)) || 'dock',
   setSmartboardLayoutMode: (mode) => {
     if (typeof window !== 'undefined') {
-      try { localStorage.setItem('trido_layout_mode', mode); } catch {}
+      try { localStorage.setItem('vaani_layout_mode', mode); } catch {}
     }
     set({ smartboardLayoutMode: mode });
   },
@@ -787,10 +791,10 @@ export const useStore = create<AppStore>((set, get) => ({
     });
   },
 
-  isAssistiveMode: typeof window !== 'undefined' && localStorage.getItem('trido_assistive_mode') === 'true',
+  isAssistiveMode: typeof window !== 'undefined' && readBoardPreference('assistive_mode') === 'true',
   toggleAssistiveMode: (enabled) => set((state) => {
     const nextVal = enabled !== undefined ? enabled : !state.isAssistiveMode;
-    if (typeof window !== 'undefined') localStorage.setItem('trido_assistive_mode', String(nextVal));
+    if (typeof window !== 'undefined') localStorage.setItem('vaani_assistive_mode', String(nextVal));
     return { isAssistiveMode: nextVal };
   }),
   isHandsFreeListening: false,
@@ -812,7 +816,7 @@ export const useStore = create<AppStore>((set, get) => ({
   userName: getInitialUserName(),
   setUserName: (name) => {
     const trimmed = name.trim() || 'Teacher';
-    localStorage.setItem('trido_user_name', trimmed);
+    localStorage.setItem('vaani_user_name', trimmed);
     set({ userName: trimmed });
   },
 

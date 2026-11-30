@@ -67,14 +67,14 @@ export const SaveMenu: React.FC<SaveMenuProps> = ({ onExportClick }) => {
     }
   };
 
-  // Download project file (.trido) directly to disk
+  // Download project file (.vaani.json) directly to disk
   const handleSaveToDisk = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
       (window as Window & { __snapshotCanvas?: () => void }).__snapshotCanvas?.();
       const session = useStore.getState();
       const exportData = {
-        app: 'trido',
+        app: 'vaani-board',
         version: '1.0.0',
         exportedAt: Date.now(),
         title: title || 'Project board',
@@ -89,8 +89,8 @@ export const SaveMenu: React.FC<SaveMenuProps> = ({ onExportClick }) => {
       };
 
       const safeName = (title || 'vaani_board').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-      downloadFile(JSON.stringify(exportData, null, 2), `${safeName}_${Date.now()}.trido.json`, 'application/json');
-      toast.success(`Backup file "${safeName}.trido" saved to this device.`);
+      downloadFile(JSON.stringify(exportData, null, 2), `${safeName}_${Date.now()}.vaani.json`, 'application/json');
+      toast.success(`Backup file "${safeName}.vaani.json" saved to this device.`);
       setIsOpen(false);
     } catch (err: any) {
       toast.error('Could not save the file to this device.');
@@ -201,7 +201,7 @@ export const SaveMenu: React.FC<SaveMenuProps> = ({ onExportClick }) => {
                 </span>
               </button>
 
-              {/* Option 2: Download .trido file to local disk */}
+              {/* Option 2: Download Vaani Board project to local disk */}
               <button 
                 type="button"
                 onClick={handleSaveToDisk}
@@ -213,7 +213,7 @@ export const SaveMenu: React.FC<SaveMenuProps> = ({ onExportClick }) => {
                   </div>
                   <div>
                     <div className="font-extrabold text-slate-800">
-                      Download project file (.trido)
+                      Download project file (.vaani.json)
                     </div>
                     <div className="text-[10px] text-slate-400 font-medium">
                       Save to a USB drive or teacher's documents

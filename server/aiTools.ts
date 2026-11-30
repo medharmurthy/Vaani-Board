@@ -74,13 +74,13 @@ export const MODEL_CAPABILITIES: Record<string, ModelCapability> = {
     supportsLessonEngine: true,
     recommendedTemperature: 0.7
   },
-  'trido-model:latest': {
+  'vaani-board:latest': {
     supportsComplexSchema: true,
     maxToolCallsPerRequest: 35,
     supportsLessonEngine: true,
     recommendedTemperature: 0.2
   },
-  'trido-gemma:2b': {
+  'vaani-gemma:2b': {
     supportsComplexSchema: true,
     maxToolCallsPerRequest: 20,
     supportsLessonEngine: true,
@@ -661,7 +661,7 @@ ${lessonContext.completedSteps?.length
     : '';
   const capability = modelCapability || getCapability('gemini-3.8-flash');
   return `You are Vaani Board, an Indian classroom teaching assistant.
-Match teacher language: Hindi, Hinglish, Bengali, Tamil, Telugu, Marathi, or another supported Sarvam language.
+Match teacher language: Hindi, Hinglish, Bengali, Tamil, Telugu, Marathi, or another supported Indian language.
 Use native-script labels on the board. Scientific terms bilingual on first use.
 CANVAS: ${vw} x ${vh}. Existing objects: ${existingObjects}
 Widgets: ${domEntries}

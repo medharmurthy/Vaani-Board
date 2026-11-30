@@ -1,3 +1,4 @@
+import { createLocalId } from '../utils/localId';
 import { useStore } from '../store';
 import { openAttendanceCard } from './classroomActions';
 import type { AgentAction } from '../types';
@@ -42,7 +43,7 @@ function announce(text: string, voice: boolean, spokenText = text) {
 
 function addNote(canvas: any, literalText: string): string {
   const state = useStore.getState();
-  const id = `note_${crypto.randomUUID()}`;
+  const id = `note_${createLocalId()}`;
   const action: AgentAction = {
     id, type: 'RENDER_HTML', status: 'PENDING',
     payload: { x: 0, y: 0, width: 520, height: 230 },
@@ -270,7 +271,7 @@ export function handleBoardVoiceCommand(transcript: string, canvas: any, voice: 
   }
 
   if (/^(?:tidy|organise|organize|arrange) (?:the )?board(?: into a grid)?$/.test(command)) {
-    state.addAction({ id: crypto.randomUUID(), type: 'REORGANIZE_CANVAS', status: 'PENDING', payload: { style: 'GRID_ALIGNED' } });
+    state.addAction({ id: createLocalId(), type: 'REORGANIZE_CANVAS', status: 'PENDING', payload: { style: 'GRID_ALIGNED' } });
     return true;
   }
 

@@ -5,7 +5,6 @@ afterEach(()=>vi.unstubAllEnvs());
 describe('strict provider choice',()=>{
  it('never switches explicit offline choice to cloud even if keys exist',()=>{vi.stubEnv('GEMINI_API_KEY','test-only-not-a-key');expect(resolveProvider({aiPreference:'ollama'}).providerId).toBe('ollama');});
  it('requires server configuration for remote Ollama endpoints',()=>{vi.stubEnv('OLLAMA_BASE_URL','http://localhost:11434');expect(()=>resolveProvider({aiPreference:'ollama',ollamaBaseUrl:'http://169.254.169.254'})).toThrow(/administrator/);});
- it('fails clearly for missing Sarvam credentials',()=>{vi.stubEnv('SARVAM_API_KEY','');expect(()=>resolveProvider({aiPreference:'sarvam'})).toThrow(/SARVAM_API_KEY/);});
  it('defaults to the researched low-cost stable Gemini model',()=>{
   vi.stubEnv('GEMINI_API_KEY','test-only-placeholder');vi.stubEnv('GEMINI_MODEL','');vi.stubEnv('CLINE_MODEL','');
   const provider=resolveProvider({aiPreference:'gemini'});expect(GEMINI_MODEL).toBe('gemini-3.5-flash-lite');expect(provider.modelId).toBe(GEMINI_MODEL);

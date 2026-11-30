@@ -1,3 +1,4 @@
+import { createLocalId } from '../utils/localId';
 import React, { useCallback } from 'react';
 import { useStore } from '../store';
 import { AiServiceError, generateAgentActions } from '../services/aiService';
@@ -59,7 +60,7 @@ export function evaluateJevSystemOne(
       case 'TIMER': {
         const seconds = reflex.seconds || 300;
         const v = canvas?.viewportTransform || [1, 0, 0, 1, 0, 0];
-        storeState.addAction?.({ id: crypto.randomUUID(), type: 'RENDER_HTML', status: 'PENDING', payload: {
+        storeState.addAction?.({ id: createLocalId(), type: 'RENDER_HTML', status: 'PENDING', payload: {
           html: '', componentType: 'TIMER', config: { seconds, mode: 'TIMER', isRunning: true },
           x: ((canvas?.width || 1000) / 2 - v[4]) / v[0], y: ((canvas?.height || 700) / 2 - v[5]) / v[0], width: 320, height: 360,
         }});

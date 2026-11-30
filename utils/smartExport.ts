@@ -47,7 +47,7 @@ export function downloadFile(content: string | Blob, filename: string, mimeType:
  * Clean filename slug helper
  */
 export function slugify(text: string): string {
-  return (text || 'trido_export')
+  return (text || 'vaani_board_export')
     .toLowerCase()
     .replace(/[^\w\s-]/g, '')
     .trim()
@@ -134,11 +134,11 @@ export function triggerPrintComponent(target: HTMLElement | string) {
   }
 
   document.body.classList.add('printing-isolated');
-  el.classList.add('trido-print-target');
+  el.classList.add('vaani-print-target');
 
   const cleanup = () => {
     document.body.classList.remove('printing-isolated');
-    el.classList.remove('trido-print-target');
+    el.classList.remove('vaani-print-target');
     window.removeEventListener('afterprint', cleanup);
   };
 

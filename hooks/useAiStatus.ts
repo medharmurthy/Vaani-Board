@@ -3,7 +3,7 @@ import { CONFIG } from '../constants';
 import { useStore } from '../store';
 
 export interface AiStatus {
-  mode: 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'sarvam' | 'unavailable';
+  mode: 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'unavailable';
   model: string;
   online: boolean;
   verified?: boolean;

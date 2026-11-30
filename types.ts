@@ -18,8 +18,8 @@ export type SmartboardLayoutMode = 'classic' | 'dock' | 'radial';
 
 export type CreatorTool = 'SELECT' | 'PENCIL' | 'ERASER' | 'TEXT' | 'RECTANGLE' | 'CIRCLE' | 'TRIANGLE' | 'STAR' | 'POLYGON' | 'LINE' | 'ARROW' | 'DIAMOND' | 'SPEECH_BUBBLE' | 'HEART' | 'PENTAGON';
 
-export type AiPreference = 'auto' | 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'sarvam';
-export type AiRuntimeMode = 'gemini' | 'ollama' | 'vertex' | 'sarvam' | 'unavailable';
+export type AiPreference = 'auto' | 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex';
+export type AiRuntimeMode = 'gemini' | 'ollama' | 'vertex' | 'unavailable';
 export type TranscribeMode = 'wispr' | 'upload_audio';
 export type VoiceMode = 'command' | 'dictate';
 

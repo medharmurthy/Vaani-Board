@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 
 /**
- * Trido GSAP Animation Engine
+ * Vaani Board GSAP Animation Engine
  * Hardware-accelerated UI and Canvas animation presets.
  */
 

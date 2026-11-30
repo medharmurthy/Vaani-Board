@@ -7,7 +7,7 @@ function supportedCode(value: unknown): SupportedLanguage | undefined {
   return LANGUAGE_PROFILES[code] ? code : undefined;
 }
 
-/** Sarvam REST reports one language. Script evidence is a conservative local heuristic,
+/** Transcription can report one language. Script evidence is a conservative local heuristic,
  * not an exhaustive detector (Roman Hinglish and Hindi/Marathi share scripts). */
 export function resolveSpeechLanguage(metadata: { language?: unknown; detectedLanguages?: unknown; text?: unknown }) {
   const primary = supportedCode(metadata.language);
@@ -63,7 +63,7 @@ export function localizeWarning(message: string, language: SupportedLanguage = '
   if (language === 'en' || message === 'Uploading and transcribing audio…') return message;
   const key: WarningKey = /microphone|recording is unavailable|recorded audio/i.test(message) ? 'microphone'
     : /no speech|no voice/i.test(message) ? 'noSpeech'
-    : /sarvam|speech|voice service|read-aloud|audio playback/i.test(message) ? 'speechUnavailable'
+    : /speech|voice service|read-aloud|audio playback/i.test(message) ? 'speechUnavailable'
     : /mermaid|render.*diagram/i.test(message) ? 'diagramError' : 'genericError';
   return `${warningText(key, language)}\n${message}`;
 }

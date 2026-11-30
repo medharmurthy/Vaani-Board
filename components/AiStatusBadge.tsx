@@ -4,7 +4,7 @@ import { Sparkles, WifiOff, Cloud, HardDrive, AlertTriangle, Settings } from 'lu
 
 interface AiStatusBadgeProps {
   status: {
-    mode?: 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'sarvam' | 'unavailable';
+    mode?: 'chatgpt' | 'cline' | 'gemini' | 'ollama' | 'vertex' | 'unavailable';
     text: string;
     detail: string;
     color: string;

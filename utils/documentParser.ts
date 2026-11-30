@@ -2,7 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { AttachedDocument, DocumentCategory } from '../types';
 
 /**
- * Universal Document and File Parser for Trido
+ * Universal Document and File Parser for Vaani Board
  * Parses PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx, .csv),
  * Plain Text, Markdown, Code, and Images into structured text and media data.
  */

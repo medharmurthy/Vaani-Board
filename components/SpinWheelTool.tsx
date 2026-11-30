@@ -28,7 +28,7 @@ const COLORS = [
 
 export const SpinWheelTool: React.FC<SpinWheelProps> = ({ config }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [items, setItems] = useState<string[]>(config?.items || DEFAULT_ITEMS);
+  const [items, setItems] = useState<string[]>(() => (config?.items || DEFAULT_ITEMS).map(item => item.replace(/^Siswa (\d+)$/i, 'Student $1')));
   const [newItemName, setNewItemName] = useState('');
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);

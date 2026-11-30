@@ -47,6 +47,21 @@ import {
 import { toast } from '../utils/toast';
 import { screenDeltaToWorld, transformPoint } from '../utils/boardLayout';
 
+function attendanceConfig(config: unknown) {
+  try {
+    const value = typeof config === 'string' ? JSON.parse(config) : config;
+    return value && typeof value === 'object' ? value : {};
+  } catch { return {}; }
+}
+
+function cardTitle(element: DomElementState) {
+  const title = element.config?.title;
+  if (['RODA_ACAK', 'SPIN_WHEEL'].includes(element.componentType || '')
+    && (!title || /^(?:roda(?: acak)?|putar roda|pemilih (?:siswa )?acak)$/i.test(String(title).replaceAll('_', ' ').trim()))) return 'Spin wheel';
+  if (['PRESENSI', 'ATTENDANCE'].includes(element.componentType || '') && !title) return 'Attendance';
+  return title || element.componentType?.replace(/_/g, ' ') || 'Board card';
+}
+
 export const DomOverlay: React.FC = () => {
   const domElements = useStore(state => state.domElements);
   const viewportTransform = useStore(state => state.viewportTransform);
@@ -332,12 +347,18 @@ export const DomOverlay: React.FC = () => {
           return <UnitConverterTool />;
         case 'ATTENDANCE':
         case 'PRESENSI':
-          return <AttendanceTool config={el.config} onChange={students => useStore.getState().updateDomElement(el.id, { config: { ...el.config, students } })} />;
+          return <AttendanceTool config={attendanceConfig(el.config)} onChange={students => {
+            const state = useStore.getState();
+            const current = state.domElements[el.id];
+            if (!state.isViewerUrl && current) {
+              state.updateDomElement(el.id, { config: { ...attendanceConfig(current.config), students } });
+            }
+          }} />;
         case 'TODOLIST':
           return <TodoListTool />;
         case 'SPIN_WHEEL':
         case 'RODA_ACAK':
-          return <SpinWheelTool config={el.config} />;
+          return <SpinWheelTool config={{ ...el.config, title: cardTitle(el) }} />;
         case 'SCOREBOARD':
         case 'PAPAN_SKOR':
           return <ScoreboardTool config={el.config} />;
@@ -425,7 +446,7 @@ export const DomOverlay: React.FC = () => {
         {Object.values(domElements).map((el: DomElementState) => {
           if (fullscreenWidgetId === el.id) return null; // Rendered in fullscreen portal instead
 
-          const title = el.config?.title || el.componentType?.replace(/_/g, ' ') || 'Board card';
+          const title = cardTitle(el);
 
           const isDragging = draggingWidget?.id === el.id;
           const isResizing = resizingWidget?.id === el.id;
@@ -556,7 +577,7 @@ export const DomOverlay: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">
-                    {activeFullscreenEl.config?.title || activeFullscreenEl.componentType?.replace(/_/g, ' ') || 'Board card'}
+                    {cardTitle(activeFullscreenEl)}
                   </h3>
                   <p className="text-[11px] text-slate-500 font-medium">Focus view · Press Escape to return</p>
                 </div>

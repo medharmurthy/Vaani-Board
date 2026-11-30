@@ -1,3 +1,4 @@
+import { createLocalId } from '../utils/localId';
 
 import React, { useEffect, useRef } from 'react';
 import { useStore } from '../store';
@@ -597,9 +598,9 @@ export const useAgentProcessor = (canvasRef: React.MutableRefObject<any>) => {
             const overflow = planned.filter(item => item.type === 'RENDER_HTML' && item.payload.boardOverflow).length;
             if (overflow) toast.warning(`${overflow} new card${overflow === 1 ? ' continues' : 's continue'} below the visible board. Use “View next card” to see ${overflow === 1 ? 'it' : 'them'}; existing work was not moved.`);
           }
-          const { html, x, y, width, height, scaleX = 1, scaleY = 1, componentType, config } = cardLayoutRef.current.get(action.id) || action.payload;
+          const { html, x, y, width, height, scaleX = 1, scaleY = 1, componentType, config, focus } = cardLayoutRef.current.get(action.id) || action.payload;
           await execute(x, y, 'Adding board card…', () => {
-            const id = `web_${crypto.randomUUID()}`;
+            const id = `web_${createLocalId()}`;
             const rect = new window.fabric.Rect({
               left: x, top: y, width: width, height: height,
               scaleX, scaleY,
@@ -613,6 +614,7 @@ export const useAgentProcessor = (canvasRef: React.MutableRefObject<any>) => {
             updateDomElement(id, { id, html, x, y, width, height, scaleX, scaleY, rotation: 0, zIndex: 10, componentType, config });
             canvas.setActiveObject(rect);
             canvas.requestRenderAll();
+            if (focus) window.dispatchEvent(new CustomEvent('vaani:focus-board-card', { detail: { id } }));
           });
           break;
         }

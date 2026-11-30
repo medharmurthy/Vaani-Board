@@ -114,7 +114,7 @@ export const CanvasManager: React.FC<CanvasManagerProps> = ({ onCanvasReady }) =
       stopContextMenu: true,
     });
 
-    // Selection styling with generous touch hitbox and Trido brand identity
+    // Selection styling with generous touch hitbox and board styling
     window.fabric.Object.prototype.set({
       transparentCorners: false,
       cornerColor: '#ffffff',

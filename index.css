@@ -11,8 +11,8 @@
 
   --color-paper: #e4e3e0;
   --color-paper-2: #d9d8d4;
-  --color-trido: #1550aa;
-  --color-trido-deep: #0d3a80;
+  --color-vaani: #1550aa;
+  --color-vaani-deep: #0d3a80;
   --color-ink: #0a1a3a;
   --color-sun: #ffcc00;
 
@@ -113,7 +113,7 @@
   }
 }
 
-/* ── TRIDO PRINT ISOLATION ENGINE ─────────────────────────────────────────────
+/* ── VAANI BOARD PRINT ISOLATION ENGINE ─────────────────────────────────────────────
  * Ensures that when printing a Document, Quiz, or Mindmap, 100% of the website UI
  * (header, canvas dots, sidebar, toolbar, floating buttons) is hidden, and ONLY the
  * pristine A4 document content is sent to the printer.
@@ -154,13 +154,13 @@
     visibility: hidden;
   }
 
-  body.printing-isolated .trido-print-target,
-  body.printing-isolated .trido-print-target * {
+  body.printing-isolated .vaani-print-target,
+  body.printing-isolated .vaani-print-target * {
     visibility: visible !important;
   }
 
   /* 3. Position the printable card at top of page with clean document styles */
-  body.printing-isolated .trido-print-target {
+  body.printing-isolated .vaani-print-target {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
@@ -176,19 +176,19 @@
     height: auto !important;
   }
 
-  body.printing-isolated .trido-print-target .sticky {
+  body.printing-isolated .vaani-print-target .sticky {
     position: static !important;
   }
 
-  body.printing-isolated .trido-print-target .overflow-y-auto,
-  body.printing-isolated .trido-print-target .overflow-auto {
+  body.printing-isolated .vaani-print-target .overflow-y-auto,
+  body.printing-isolated .vaani-print-target .overflow-auto {
     overflow: visible !important;
     height: auto !important;
     max-height: none !important;
   }
 }
 
-/* ── Trido Landing Page Styles ────────────────────────────────────────── */
+/* ── Landing page styles ────────────────────────────────────────── */
 .display {
   font-family: var(--font-display);
   letter-spacing: -0.055em;

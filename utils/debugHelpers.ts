@@ -2,7 +2,7 @@
 import { useStore } from '../store';
 
 export const attachDebugTools = () => {
-  (window as any).trido = {
+  (window as any).vaaniBoard = {
     // Lihat lesson state
     lesson: () => {
       const state = useStore.getState();
@@ -66,5 +66,5 @@ export const attachDebugTools = () => {
     }
   };
   
-  console.log(' Debug tools ready. Use: trido.lesson(), trido.mindmap(), trido.chat(), trido.queue(), trido.reset(), trido.dump()');
+  console.log(' Debug tools ready. Use: vaaniBoard.lesson(), vaaniBoard.mindmap(), vaaniBoard.chat(), vaaniBoard.queue(), vaaniBoard.reset(), vaaniBoard.dump()');
 };

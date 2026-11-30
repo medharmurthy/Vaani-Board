@@ -18,7 +18,7 @@ afterEach(() => {
   else Reflect.deleteProperty(navigator, 'mediaDevices');
 });
 
-describe('hands-free Wispr playback', () => {
+describe('hands-free transcription', () => {
   it('sends a complete voice clip after 1.5 seconds of silence and releases the microphone when stopped', async () => {
     let audioSample: (rms: number, spectrum: Uint8Array) => void = () => {};
     const endMeter = vi.fn();

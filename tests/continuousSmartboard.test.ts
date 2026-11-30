@@ -31,7 +31,7 @@ describe('Continuous Smartboard & In-Place Mutation Integration', () => {
 
     // 1. Simulate an active session with chat and lesson plan
     const testMessages: ChatMessage[] = [
-      { role: 'user', text: 'Halo Trido, hari ini kita belajar sistem peredaran darah' },
+      { role: 'user', text: 'Hello Vaani Board, let’s learn about circulation' },
       { role: 'model', text: 'Siap! Saya buatkan peta konsep sistem peredaran darah manusia.' },
       { role: 'user', text: 'Tolong tambahkan detail tentang pembuluh darah vena dan arteri' },
       { role: 'model', text: 'Cabang pembuluh darah sudah saya perluas di peta konsep Mermaid.' }

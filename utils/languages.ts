@@ -3,24 +3,24 @@ import type { SupportedLanguage } from '../types';
 export interface LanguageProfile {
   code: SupportedLanguage; name: string; nativeName: string; bcp47: string;
   font: string; numberingSystem: string; dir: 'ltr' | 'rtl';
-  flag: string; isUN: boolean; sarvamTts: boolean;
+  flag: string; isUN: boolean;
 }
-const rows: [SupportedLanguage, string, string, string, string, boolean][] = [
-  ['hi', 'Hindi / Hinglish', 'हिन्दी', 'Devanagari', 'deva', true],
-  ['en', 'English', 'English', '', 'latn', true],
-  ['bn', 'Bengali', 'বাংলা', 'Bengali', 'beng', true],
-  ['ta', 'Tamil', 'தமிழ்', 'Tamil', 'tamldec', true],
-  ['te', 'Telugu', 'తెలుగు', 'Telugu', 'telu', true],
-  ['mr', 'Marathi', 'मराठी', 'Devanagari', 'deva', true],
-  ['gu', 'Gujarati', 'ગુજરાતી', 'Gujarati', 'gujr', true],
-  ['kn', 'Kannada', 'ಕನ್ನಡ', 'Kannada', 'knda', true],
-  ['ml', 'Malayalam', 'മലയാളം', 'Malayalam', 'mlym', true],
-  ['od', 'Odia', 'ଓଡ଼ିଆ', 'Oriya', 'orya', true],
-  ['pa', 'Punjabi', 'ਪੰਜਾਬੀ', 'Gurmukhi', 'guru', true],
+const rows: [SupportedLanguage, string, string, string, string][] = [
+  ['hi', 'Hindi / Hinglish', 'हिन्दी', 'Devanagari', 'deva'],
+  ['en', 'English', 'English', '', 'latn'],
+  ['bn', 'Bengali', 'বাংলা', 'Bengali', 'beng'],
+  ['ta', 'Tamil', 'தமிழ்', 'Tamil', 'tamldec'],
+  ['te', 'Telugu', 'తెలుగు', 'Telugu', 'telu'],
+  ['mr', 'Marathi', 'मराठी', 'Devanagari', 'deva'],
+  ['gu', 'Gujarati', 'ગુજરાતી', 'Gujarati', 'gujr'],
+  ['kn', 'Kannada', 'ಕನ್ನಡ', 'Kannada', 'knda'],
+  ['ml', 'Malayalam', 'മലയാളം', 'Malayalam', 'mlym'],
+  ['od', 'Odia', 'ଓଡ଼ିଆ', 'Oriya', 'orya'],
+  ['pa', 'Punjabi', 'ਪੰਜਾਬੀ', 'Gurmukhi', 'guru'],
 ];
-export const SUPPORTED_LANGUAGES: LanguageProfile[] = rows.map(([code, name, nativeName, script, numberingSystem, sarvamTts]) => ({
+export const SUPPORTED_LANGUAGES: LanguageProfile[] = rows.map(([code, name, nativeName, script, numberingSystem]) => ({
   code, name, nativeName, bcp47: `${code}-IN`, font: script ? `"Noto Sans ${script}", sans-serif` : 'Inter, sans-serif',
-  numberingSystem, sarvamTts, dir: 'ltr', flag: '🇮🇳', isUN: false,
+  numberingSystem, dir: 'ltr', flag: '🇮🇳', isUN: false,
 }));
 export const LANGUAGE_PROFILES = Object.fromEntries(SUPPORTED_LANGUAGES.map(p => [p.code, p])) as Record<SupportedLanguage, LanguageProfile>;
 export function getLanguageProfile(code?: string): LanguageProfile {
