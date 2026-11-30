@@ -63,21 +63,22 @@ Leave this terminal open. Visit [http://localhost:3000](http://localhost:3000) a
 
 The built-in mic uses the local **AI4Bharat IndicConformer** service. Choose a supported spoken language in **Settings → Voice**. The app offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. English is available for typed commands and lesson content. The spoken language and the lesson language are separate settings.
 
-Before starting the voice service, sign in to [Hugging Face](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual), accept the checkpoint's access terms, and create a [read token](https://huggingface.co/settings/tokens) on the same account. Use the terminal prompt in the commands below to sign in. Hugging Face stores the token locally for the Python service. Keep it out of Git.
+Use **64-bit Python 3.11 or 3.12**. Open a second terminal for the voice service. The commands use the virtual environment's executables directly, so activation is optional.
 
-Use **64-bit Python 3.11 or 3.12**. Open a second terminal in the same project directory and run the matching section. The commands use the virtual environment's executables directly, so activation is optional. The first launch downloads a multi-gigabyte model. Keep the terminal open until Uvicorn reports that startup is complete. Later launches use the cached files.
+Before starting the voice service, sign in to [Hugging Face](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual), accept the checkpoint's access terms, and create a [read token](https://huggingface.co/settings/tokens) on the same account. Paste the token into Terminal when `hf auth login` prompts you. Hugging Face stores the token locally for the Python service. Keep it out of Git.
 
 ### macOS voice (Terminal)
 
-If you already have `python3.12`, start with the setup block below. If `python3 --version` already reports 3.11 or 3.12, you can use `python3` in the first line. To install Python with Homebrew, run `brew install python@3.12`. You can also install it from [python.org](https://www.python.org/downloads/macos/). Use macOS 13 or newer for the pinned ONNX Runtime wheel. On Apple Silicon, use a native ARM64 Python. [Homebrew Python formula](https://formulae.brew.sh/formula/python%403.12) · [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
-
 ```sh
-python3.12 -m venv .venv-asr
+cd "$HOME/Downloads/wispr-main"
+python3 -m venv .venv-asr
 ./.venv-asr/bin/python -m pip install --upgrade pip
 ./.venv-asr/bin/python -m pip install "torch==2.10.0" "torchaudio==2.10.0" -r asr/requirements.txt
 ./.venv-asr/bin/hf auth login
 ./.venv-asr/bin/python -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
 ```
+
+If you cloned the repo or extracted it elsewhere, change the first line to your project path. If `python3 --version` reports a different version, install Python 3.12 with `brew install python@3.12` or use the [Python installer](https://www.python.org/downloads/macos/), then run `python3.12 -m venv .venv-asr` in place of the second line. Use macOS 13 or newer for the pinned ONNX Runtime wheel. On Apple Silicon, use native ARM64 Python. [Homebrew Python formula](https://formulae.brew.sh/formula/python%403.12) · [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
 
 The macOS commands use a matched PyTorch and TorchAudio pair from PyPI. On an Intel Mac, use the matching 2.2.2 Intel wheels. Replace the dependency install line above with:
 
@@ -89,7 +90,7 @@ The macOS commands use a matched PyTorch and TorchAudio pair from PyPI. On an In
 
 ### Windows voice (PowerShell)
 
-Install [64-bit Python](https://www.python.org/downloads/windows/) and open a new PowerShell window so `py` is available. The pinned ONNX Runtime has a Windows x64 wheel. On Windows on ARM, use an x64 Python under emulation or run the voice service in a supported Linux environment. If you installed Python 3.11, replace `-3.12` with `-3.11`. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
+Open PowerShell in the project directory. Install [64-bit Python](https://www.python.org/downloads/windows/) and open a new PowerShell window so `py` is available. The pinned ONNX Runtime has a Windows x64 wheel. On Windows on ARM, use an x64 Python under emulation or run the voice service in a supported Linux environment. If you installed Python 3.11, replace `-3.12` with `-3.11`. [ONNX Runtime wheels](https://pypi.org/project/onnxruntime/1.20.1/#files)
 
 ```powershell
 py -3.12 -m venv .venv-asr
@@ -104,7 +105,7 @@ If PowerShell blocks an activation script, use the direct executable commands ab
 
 ### Linux voice (Terminal)
 
-Check `python3 --version`. On Ubuntu 24.04 or Debian 12, install Python with its matching virtual environment package:
+Open a terminal in the project directory. Check `python3 --version`. On Ubuntu 24.04 or Debian 12, install Python with its matching virtual environment package:
 
 ```sh
 sudo apt update
@@ -127,6 +128,8 @@ If the PyTorch CPU index has no matching wheel for your Linux architecture, use 
 Use matching Torch and TorchAudio releases when changing either version. [PyTorch release installation commands](https://pytorch.org/get-started/previous-versions/)
 
 ### Verify the mic
+
+The first launch downloads a multi-gigabyte model. Keep the voice terminal open until Uvicorn reports that startup is complete. Later launches use the cached model.
 
 1. Open [http://127.0.0.1:8081/health](http://127.0.0.1:8081/health). Look for `"ready":true`. The health endpoint becomes available after the model loads.
 2. Open [http://localhost:3000/api/voice/status](http://localhost:3000/api/voice/status). Look for `"configured":true`. Adjust the port in the link if you changed the board port.
