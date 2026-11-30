@@ -16,16 +16,19 @@ jobs:
       matrix:
         # amd64: Intel/AMD machines. arm64: Apple Silicon Macs and ARM servers (emulated here).
         platform: [linux/amd64, linux/arm64]
-    env:
-      DOCKER_DEFAULT_PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v5
 
       - name: Set up emulation for arm64
         if: matrix.platform == 'linux/arm64'
         uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+          cache-image: false
 
       - name: Start the app with Docker Compose (no .env, no API keys)
+        env:
+          DOCKER_DEFAULT_PLATFORM: ${{ matrix.platform }}
         run: |
           test ! -f .env
           docker compose up --build -d
