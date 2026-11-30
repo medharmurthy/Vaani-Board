@@ -1,9 +1,15 @@
 import type { SupportedLanguage } from '../types';
+import { LANGUAGE_PROFILES } from '../utils/languages';
 import { encodePcmWav, MAX_VOICE_SECONDS, MIN_VOICE_SECONDS, VOICE_SAMPLE_RATE } from '../utils/voiceAudio';
 
 export interface VoiceTranscript {
   text: string;
   language: string | null;
+}
+
+export function speechLanguageCode(configuredLanguage: string): SupportedLanguage {
+  const code = configuredLanguage.split('-')[0];
+  return code !== 'en' && Object.hasOwn(LANGUAGE_PROFILES, code) ? code as SupportedLanguage : 'hi';
 }
 
 export class VoiceTranscriptionError extends Error {
@@ -100,6 +106,6 @@ export async function transcribeAudio(
   });
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new VoiceTranscriptionError(data.error || 'Local speech recognition is unavailable. Retry or use text input.', data.code);
+  if (!response.ok) throw new VoiceTranscriptionError(data.error || 'IndicConformer is unavailable. Retry or use text input.', data.code);
   return typeof data.text === 'string' && data.text.trim() ? data : null;
 }
