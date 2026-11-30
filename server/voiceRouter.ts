@@ -7,36 +7,41 @@ export const voiceRouter = Router();
 const maxBase64Length = Math.ceil(MAX_VOICE_WAV_BYTES / 3) * 4;
 voiceRouter.use(json({ limit: maxBase64Length + 1024 }));
 
-const DEFAULT_LOCAL_ASR_URL = 'http://127.0.0.1:8080/inference';
-const classroomWords = [
-  'Vaani Board', 'Hinglish', 'NCERT', 'Mermaid', 'KaTeX', 'Exploration', 'Ganita Manjari',
-  'pancreas', 'oesophagus', 'photosynthesis', 'chlorophyll', 'evapotranspiration',
-];
+const DEFAULT_INDIC_ASR_URL = 'http://127.0.0.1:8081/transcribe';
+const indicLanguageCodes: Partial<Record<keyof typeof LANGUAGE_PROFILES, string>> = {
+  hi: 'hi', bn: 'bn', ta: 'ta', te: 'te', mr: 'mr', gu: 'gu', kn: 'kn', ml: 'ml', od: 'or', pa: 'pa',
+};
 const request = z.object({
   base64Audio: z.string().min(1).max(maxBase64Length),
   language: z.string().refine(code => Object.hasOwn(LANGUAGE_PROFILES, code)).default('en'),
   mode: z.enum(['command', 'dictate']).default('command'),
 });
 
-const localAsrUrl = () => process.env.LOCAL_ASR_URL?.trim() || DEFAULT_LOCAL_ASR_URL;
+const indicAsrUrl = () => process.env.INDIC_ASR_URL?.trim() || DEFAULT_INDIC_ASR_URL;
 
 voiceRouter.get('/status', async (_req, res) => {
   let configured = false;
   try {
-    const endpoint = new URL(localAsrUrl());
-    endpoint.pathname = '/';
+    const endpoint = new URL(indicAsrUrl());
+    endpoint.pathname = '/health';
     endpoint.search = '';
     const response = await fetch(endpoint, { signal: AbortSignal.timeout(1200) });
-    configured = response.ok;
+    const status = response.ok ? await response.json() : null;
+    configured = status?.ready === true;
   } catch {}
-  return res.json({ provider: 'whisper.cpp', configured, local: true,
-    lessonLanguages: Object.keys(LANGUAGE_PROFILES), fallback: 'text', readAloud: 'browser' });
+  return res.json({ provider: 'ai4bharat-indicconformer', configured, local: true,
+    speechLanguages: Object.keys(indicLanguageCodes), fallback: 'text', readAloud: 'browser' });
 });
 
 voiceRouter.post('/stt', async (req, res) => {
   const parsed = request.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid voice request. Use a 16 kHz PCM WAV recording.' });
-  const { base64Audio } = parsed.data;
+  const { base64Audio, language } = parsed.data;
+  const indicLanguage = indicLanguageCodes[language as keyof typeof LANGUAGE_PROFILES];
+  if (!indicLanguage) return res.status(400).json({
+    code: 'unsupported_speech_language',
+    error: 'Choose an Indian speech language in Settings → Voice. English speech recognition is not provided by IndicConformer.',
+  });
   if (base64Audio.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64Audio)) {
     return res.status(400).json({ error: 'Audio must be base64-encoded PCM WAV.' });
   }
@@ -51,32 +56,26 @@ voiceRouter.post('/stt', async (req, res) => {
   const cancel = () => controller.abort();
   res.on('close', cancel);
   try {
-    // Whisper auto-detects the spoken language. Do not force the lesson language:
-    // teachers commonly speak a different language or code-switch while teaching.
     const form = new FormData();
     form.append('file', new Blob([bytes], { type: 'audio/wav' }), 'voice.wav');
-    form.append('response_format', 'verbose_json');
-    form.append('temperature', '0');
-    form.append('language', 'auto');
-    form.append('detect_language', 'true');
-    form.append('prompt', classroomWords.join(', '));
-    const response = await fetch(localAsrUrl(), {
+    form.append('language', indicLanguage);
+    const response = await fetch(indicAsrUrl(), {
       method: 'POST', body: form,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(90_000)]),
     });
     if (!response.ok) {
-      return res.status(502).json({ code: 'local_asr_failed', error: 'Local speech recognition failed. Check that the Whisper server is running, or type your command.' });
+      return res.status(502).json({ code: 'indic_asr_failed', error: 'IndicConformer could not transcribe this recording. Check its terminal for errors, or try again.' });
     }
     const result = await response.json();
     if (typeof result.text !== 'string' || !result.text.trim()) {
       return res.status(422).json({ code: 'no_speech', error: 'No speech recognised. Speak again or type your command.' });
     }
     return res.set('Cache-Control', 'no-store').json({
-      text: result.text, language: typeof result.language === 'string' ? result.language : null, engine: 'whisper.cpp',
+      text: result.text, language: indicLanguage, engine: 'ai4bharat-indicconformer',
     });
   } catch {
     if (controller.signal.aborted) return;
-    return res.status(503).json({ code: 'local_asr_unavailable', error: 'Local speech recognition is unavailable. Start the Whisper server, then retry or type your command.' });
+    return res.status(503).json({ code: 'indic_asr_unavailable', error: 'IndicConformer is unavailable or took too long. Check that its Python server is running, then retry.' });
   } finally {
     res.off('close', cancel);
   }
