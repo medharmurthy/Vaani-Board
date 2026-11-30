@@ -1,65 +1,132 @@
 # Vaani Board
 
-A voice-first classroom whiteboard for teachers. The interface is in English. The lesson language controls generated content and read-aloud, and the board bundles fonts for the supported Indian scripts. Students can follow a shared board in a browser without accounts.
+Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can speak or type commands, dictate notes onto the board, create classroom activities, and share a live board with students. The interface is in English; lesson content and speech input support selected Indian languages.
 
-## Run locally
+## Features
 
-Use Node.js 22 or 24.
+- Voice commands and dictation with local AI4Bharat IndicConformer speech recognition.
+- Classroom tools including timers, quizzes, flashcards, attendance and math practice.
+- Lesson generation through a connected AI provider, local Ollama, or built-in classroom tools.
+- Live student board sharing, lesson history, and PNG, SVG and PDF export.
+- Installable PWA with offline board work.
+
+The frontend is React and TypeScript, served by the Express and Socket.IO app. A separate local FastAPI and PyTorch service runs IndicConformer for speech recognition. The teacher's microphone audio is sent to that local service on the machine running Vaani Board. IndicConformer does not use Wispr API credits. Lesson generation is a separate feature and may use an external provider, depending on Settings.
+
+## Requirements
+
+- Node.js 22 or 24 for Vaani Board.
+- Python 3.11 or 3.12 for the IndicConformer service.
+- Internet for the initial package and model downloads. After model download, speech recognition runs locally.
+- A Hugging Face account with access to the gated IndicConformer checkpoint.
+
+## 1. Install and configure Vaani Board
+
+From the project directory:
 
 ```sh
 npm ci
 cp .env.example .env
+```
+
+Edit `.env` to add any provider credentials you use. For Gemini lesson generation, set `GEMINI_API_KEY` to your key. Keep `.env` private; never commit it or paste keys into chat. The local ASR endpoint is already configured by default:
+
+```env
+INDIC_ASR_URL=http://127.0.0.1:8081/transcribe
+```
+
+If `.env` already exists, preserve it and add `INDIC_ASR_URL` if it is missing.
+
+## 2. Set up AI4Bharat IndicConformer
+
+The model supports 22 scheduled Indian languages. Vaani Board currently offers Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi under **Settings → Voice → Spoken language**. Select the language you will speak; it may differ from the lesson language. This integration does not provide English speech recognition.
+
+### Get model access
+
+The Hugging Face checkpoint is gated. Sign in at the [IndicConformer model page](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual) and accept its access terms or request access. Wait for approval if the request is pending.
+
+### Create the Python environment
+
+On Ubuntu, install the venv package matching your Python version. For the Python 3.12 shown on the target setup machine:
+
+```sh
+sudo apt update
+sudo apt install python3.12-venv
+```
+
+From the Vaani Board project directory, create the environment and install CPU PyTorch and the ASR dependencies:
+
+```sh
+python3 -m venv .venv-asr
+source .venv-asr/bin/activate
+python -m pip install --upgrade pip
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r asr/requirements.txt
+hf auth login
+```
+
+`hf auth login` opens the Hugging Face sign-in flow (or prompts for a read token). The CLI saves the credential locally; do not put the token in `.env` or commit it. The model weights download the first time the ASR service starts. This is a large checkpoint and may take several minutes. Once downloaded, it is cached locally.
+
+## 3. Run the services
+
+Use two terminals, both in the Vaani Board project directory.
+
+**Terminal 1: start speech recognition** and leave it open:
+
+```sh
+source .venv-asr/bin/activate
+python -m uvicorn asr.indic_server:app --host 127.0.0.1 --port 8081 --workers 1
+```
+
+Wait for the model to finish loading. The ASR service binds to loopback port 8081; do not expose that port publicly.
+
+**Terminal 2: start Vaani Board** and leave it open:
+
+```sh
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Try the keyboard icon beside the mic to enter these commands without setting up a provider:
-
-1. `Start a three-minute timer.`
-2. `Draw a labelled diagram of the digestive system in Hindi.`
-3. `Write on the board. The small intestine absorbs nutrients.`
-4. `Next line.` Then enter more notes, followed by `Stop writing.`
-5. `Read the board aloud.`
-
-Tap the mic to record or stop. Hold and release Space when focus is outside a text field. Hands-free mode submits after 1.5 seconds of silence. Tap the last transcript to correct and resend it. If a misheard command changed the board, use **Undo and resend**. Voice commands such as `move item 2 left` use the item badges, and `delete item 2` waits for confirmation.
-
-Open **Tools** in the board header for the calculator, attendance, quizzes, and other classroom tools. You can create quizzes and flashcards manually.
-
-## Local multilingual speech recognition
-
-The built in microphone uses [whisper.cpp](https://github.com/ggml-org/whisper.cpp), a local open-source speech recognition server. It does not require API keys or credits. Vaani Board currently offers Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia and Punjabi. Transcription asks the multilingual model to detect the spoken language, rather than forcing the selected lesson language.
-
-Build whisper.cpp and download a multilingual model on the same machine that runs the Vaani Board Express server. For example, on Linux or macOS with CMake and a C++ compiler installed:
+Open [http://localhost:3000](http://localhost:3000). If port 3000 is already in use, stop the other Vaani Board process with Ctrl+C or run this instance on port 3001:
 
 ```sh
-git clone https://github.com/ggml-org/whisper.cpp.git
-cd whisper.cpp
-cmake -B build
-cmake --build build -j --config Release
-sh ./models/download-ggml-model.sh large-v3-turbo-q5_0
-./build/bin/whisper-server -m models/ggml-large-v3-turbo-q5_0.bin --host 127.0.0.1 --port 8080 -t 4
+SERVER_PORT=3001 npm start
 ```
 
-Keep that process running, then start Vaani Board in a second terminal with `npm run dev`. Set `LOCAL_ASR_URL` in `.env` if the Whisper server uses a different host or port. The app checks that the local server is reachable and enables the mic when it is ready. Audio stays on the machine running the Express server. For a remote deployment, run whisper.cpp on that server and protect its network access; do not expose the inference port publicly.
+For production mode, build the app first with `npm run build:all`. After code or `.env` changes, restart the Vaani Board process. The mic readiness indicator checks the IndicConformer service and enables the mic once the model is ready.
 
-Before the demo, rehearse the exact commands in each language you plan to show. Accuracy and latency vary by language, accent, microphone and hardware. `large-v3-turbo-q5_0` is a multilingual quantized model; a smaller model can reduce setup and memory needs, while a GPU build can improve transcription speed.
+## 4. Use the board
 
-Read-aloud uses voices installed on the teacher's device, with captions available for each segment.
+In **Settings → Voice**, choose the language you will speak. This is separate from the lesson language. Select **Command** to speak board commands or **Dictate** to add spoken notes. Tap the mic to record and stop; hands-free mode submits after a pause. Keep phrases short and rehearse commands with the actual microphone before a demo.
 
-## Choose a lesson provider
+Try these commands by typing or speaking in the selected supported language:
 
-- **ChatGPT account**. Set `CHATGPT_ACCOUNT_ENABLED=true` in `.env`, restart, and open the app directly on localhost. In **Settings → AI**, select **ChatGPT account**, then **Continue with ChatGPT**. Grant plan usage if your account is eligible. Credentials stay in the local OS credential store and encrypted vault. Linux requires an unlocked Secret Service keyring. [OpenAI account sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
-- **Local Ollama**. Keep the existing Ollama install, start it, and pull the configured model with `ollama pull gemma4:e2b`. Select **Local Ollama** under **Settings → AI**. Use `OLLAMA_BASE_URL` and `OLLAMA_MODEL` for a different install.
-- **Cloud SDK providers**. Set the provider's server environment variables from `.env.example` and choose it under **Settings → AI**. Local commands, math practice and built-in diagram templates are available without a model key.
+1. `Start a three-minute timer.`
+2. `Draw a labelled diagram of the digestive system.`
+3. `Write on the board. The small intestine absorbs nutrients.`
+4. `Next line.` Add another note, then say `Stop writing.`
+5. `Read the board aloud.`
 
-Select the lesson language in **Classroom tools** or **Settings → Voice**. Dictation keeps the transcript's words and script and displays digits using the lesson language. Installed voice coverage depends on the device.
+Open **Tools** in the board header for the calculator, attendance, quizzes and other classroom tools. If a transcript is wrong, tap it to edit and resend; use **Undo and resend** to recover from a misheard command.
+
+## Lesson AI providers
+
+Speech recognition and lesson generation are separate:
+
+- **Gemini**: add `GEMINI_API_KEY` to the server `.env`, restart Vaani Board, then select Gemini in **Settings → AI**.
+- **Local Ollama**: install and run Ollama, pull a model such as `gemma4:e2b`, and select **Local Ollama** in **Settings → AI**. Configure `OLLAMA_BASE_URL` and `OLLAMA_MODEL` in `.env` if needed.
+- **ChatGPT account**: enable `CHATGPT_ACCOUNT_ENABLED=true`, restart, and connect from **Settings → AI**. See the [sign-in guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in). Linux requires an unlocked Secret Service keyring.
+- Other configured providers and their environment variables are listed in `.env.example`.
+
+Some local classroom activities work without a connected generation provider.
 
 ## Curriculum and sharing
 
-Run `npm run ingest:syllabus` to build the local index for NCERT Class 9 *Exploration* and *Ganita Manjari Part I*. It reads chapter PDFs already in `data/syllabus/raw/ncert/class9` and fetches missing ones from NCERT. If downloads are blocked, save the official chapter PDFs in that directory and run `npm run ingest:syllabus -- --local` to index the chapters available on disk. Keep textbook PDFs and the derived index local. When indexed, select a chapter in **Classroom → Curriculum** to open original exercises with printed page references. [NCERT textbooks](https://ncert.nic.in/textbook.php)
+Run `npm run ingest:syllabus` to build the local index for NCERT Class 9 *Exploration* and *Ganita Manjari Part I*. It reads source PDFs from `data/syllabus/raw/ncert/class9` and fetches missing chapters from [NCERT](https://ncert.nic.in/textbook.php). Keep textbook PDFs and the derived index local.
 
-Choose **Share** to create a live student link. Students follow the teacher’s board and can answer published quizzes, with feedback on their own devices. Teacher proposals, attendance and the scoreboard stay private. The student browser needs network access to the Express server. For an internet-facing deployment use HTTPS and restrict the AI and voice API routes to authorised teachers.
+Choose **Share** to create a live student link. Students can follow the teacher's board and answer published quizzes. The student browser needs network access to the Vaani Board server. For internet-facing deployments, use HTTPS and restrict AI and voice routes to authorised teachers.
 
-Lessons save to IndexedDB and can be reopened from History. Export supports PNG, SVG and PDF. A production build makes the board installable as a PWA and caches the app for offline board work. Live sharing requires a connection; speech transcription requires the local Whisper service to be running.
+Lessons save to IndexedDB and can be reopened from History. The production build creates the installable PWA and caches board work for offline use. Live sharing needs a connection; voice transcription needs the local IndicConformer service running.
+
+## Development commands
 
 ```sh
 npm run check
@@ -68,4 +135,4 @@ npm run build:all
 npm start
 ```
 
-MIT-licensed. See [LICENSE](LICENSE) for the original attribution.
+The Python ASR service requirements are in `asr/requirements.txt`. MIT-licensed; see [LICENSE](LICENSE) for attribution.
