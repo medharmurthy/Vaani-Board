@@ -12,6 +12,26 @@ Vaani Board is a voice-first classroom whiteboard for teachers. Teachers can spe
 
 The frontend is React and TypeScript, served by the Express and Socket.IO app. A separate local FastAPI and PyTorch service runs IndicConformer for speech recognition. The teacher's microphone audio is sent to that local service on the machine running Vaani Board. IndicConformer does not use Wispr API credits. Lesson generation is a separate feature and may use an external provider, depending on Settings.
 
+## Quick start with Docker
+
+Install [Docker](https://docs.docker.com/get-docker/), clone the repository, and run this from the project folder:
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000). The board starts without a `.env` file or any API keys. AI lesson generation shows **AI unavailable** until a provider is configured, and the microphone shows that the local voice engine is unavailable. Typed commands and the local classroom tools still work.
+
+To enable more features, copy `.env.example` to `.env`, fill in the values you need, and run `docker compose up --build` again. Docker Compose reads `.env` automatically. A local [Ollama](https://ollama.com) server on the host is reached at `host.docker.internal:11434`.
+
+The optional microphone service needs a Hugging Face read token with access to the [IndicConformer model](https://huggingface.co/ai4bharat/indic-conformer-600m-multilingual). Set `HF_TOKEN` in `.env`, then start it with the board:
+
+```sh
+docker compose --profile voice up --build
+```
+
+The first voice launch downloads a multi-gigabyte model into a Docker volume. Stop everything with `docker compose down`.
+
 ## 1. Start the board
 
 Install [Node.js 24 LTS](https://nodejs.org/en/download). Node.js 22 also works. Download and extract the project ZIP, or clone the repository with `git clone https://github.com/medharmurthy/wispr.git`. Open a terminal in the folder containing `package.json` and `asr/`.

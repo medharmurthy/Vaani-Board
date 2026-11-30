@@ -11,7 +11,6 @@ console.warn = (...args: any[]) => {
 };
 
 import express from "express";
-import { createServer as createViteServer } from "vite";
 import path from "path";
 import fs from "fs";
 
@@ -145,6 +144,8 @@ async function startServer() {
 
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
+    // Vite is a dev dependency, so production images run without it.
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       // Share the actual listening server with HMR in middleware mode; otherwise
       // the browser's Vite socket can target a separate, unopened listener.

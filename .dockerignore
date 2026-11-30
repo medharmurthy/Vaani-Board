@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+dist-server
+.env
+.env.*
+!.env.example
+.venv*
+data
+rooms_persistence.json
+*.log
+**/__pycache__
+**/*.pyc
+.DS_Store

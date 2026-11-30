@@ -1,0 +1,49 @@
+# Start the board:            docker compose up --build
+# Then open:                  http://localhost:3000
+#
+# No .env file or API keys are needed. Every variable below has a safe default,
+# and Docker Compose reads an optional .env file (see .env.example) to override them.
+# Optional microphone service: docker compose --profile voice up --build  (needs HF_TOKEN)
+
+name: vaani-board
+
+services:
+  app:
+    build: .
+    image: vaani-board:latest
+    ports:
+      - "3000:3000"
+    environment:
+      AI_MODE: ${AI_MODE:-auto}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      CLINE_API_KEY: ${CLINE_API_KEY:-}
+      CLINE_MODEL: ${CLINE_MODEL:-}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      CHATGPT_ACCOUNT_ENABLED: ${CHATGPT_ACCOUNT_ENABLED:-false}
+      # Reaches an Ollama server running on the host machine, if there is one.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e2b}
+      # Used only when the optional "voice" profile is running.
+      INDIC_ASR_URL: ${INDIC_ASR_URL:-http://asr:8081/transcribe}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - board-state:/app/state
+    restart: unless-stopped
+
+  asr:
+    profiles: ["voice"]
+    build:
+      context: .
+      dockerfile: asr/Dockerfile
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - asr-models:/models
+    restart: unless-stopped
+
+volumes:
+  board-state:
+  asr-models:
