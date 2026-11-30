@@ -9,14 +9,14 @@ async function loadModel(download: boolean, onProgress: (percent: number) => voi
   const progress = new Map<string, number>();
   const options = {
     revision, local_files_only: !download, device: 'wasm' as const, dtype: 'q8' as const,
-    progress_callback: ({ status, ...event }: import('@huggingface/transformers').ProgressInfo) => {
+    progress_callback: download ? ({ status, ...event }: import('@huggingface/transformers').ProgressInfo) => {
       if (status !== 'progress' && status !== 'done') return;
       if (!('file' in event)) return;
       const file = event.file.split('/').at(-1) ?? '';
       if (!modelFiles.includes(file)) return;
       progress.set(file, 'progress' in event ? event.progress : 100);
       onProgress(Math.round([...progress.values()].reduce((sum, value) => sum + value, 0) / modelFiles.length));
-    },
+    } : undefined,
   };
   // The general pipeline discovers model files with network metadata requests.
   // Whisper's components are known, so cached sessions can load offline.
@@ -30,6 +30,8 @@ async function loadModel(download: boolean, onProgress: (percent: number) => voi
 }
 
 env.allowLocalModels = false;
+// The tokenizer registry also checks files without passing a revision.
+env.remotePathTemplate = `{model}/resolve/${revision}/`;
 env.cacheKey = WHISPER_CACHE;
 env.useBrowserCache = true;
 env.useWasmCache = true;
