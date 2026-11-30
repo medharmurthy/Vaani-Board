@@ -330,10 +330,15 @@ const getInitialVoiceConfig = (): VoiceConfig => {
     if (saved) {
       const parsed = JSON.parse(saved);
       // Hard enforce continuous manual recording (0) - eliminate legacy 10s cutoff
-      return { ...defaultVoiceConfig, ...parsed, language: `${getInitialLanguage()}-IN`, autoStopSeconds: 0 };
+      const savedLanguage = String(parsed.language || '').split('-')[0];
+      const speechLanguage = savedLanguage !== 'en' && Object.hasOwn(LANGUAGE_PROFILES, savedLanguage)
+        ? savedLanguage as SupportedLanguage
+        : getInitialLanguage() !== 'en' ? getInitialLanguage() : 'hi';
+      return { ...defaultVoiceConfig, ...parsed, language: `${speechLanguage}-IN`, autoStopSeconds: 0 };
     }
   } catch {}
-  return defaultVoiceConfig;
+  const speechLanguage = getInitialLanguage() === 'en' ? 'hi' : getInitialLanguage();
+  return { ...defaultVoiceConfig, language: `${speechLanguage}-IN` };
 };
 
 export const defaultExperimentalConfig: ExperimentalConfig = {
